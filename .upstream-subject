@@ -1,1 +1,1 @@
-feat(pool): Status 透出凭证签发主机 domain，清退时能按签发方分组（#296）
+feat(server): 入站 IP 黑名单（#244）

@@ -119,6 +119,9 @@
     "hidden": [],
     "allowed": []
   },
+  "security": {
+    "ip_blacklist": []
+  },
   "thinking": {
     "enabled": true,
     "default_effort": "high",
