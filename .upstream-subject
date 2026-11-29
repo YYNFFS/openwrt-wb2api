@@ -1,1 +1,1 @@
-feat(server): 入站 IP 黑名单（#244）
+fix(server): 抢救记忆表空时不计算 key，省掉每请求一次整段解码
