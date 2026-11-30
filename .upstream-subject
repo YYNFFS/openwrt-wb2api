@@ -1,1 +1,1 @@
-fix(server): 抢救记忆表空时不计算 key，省掉每请求一次整段解码
+fix(pool,server): 规则拒绝不再算作冷却，no_pick 日志按最终错误码打（#304）
