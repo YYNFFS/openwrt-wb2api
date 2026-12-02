@@ -8,9 +8,15 @@
 
 二进制 `CGO_ENABLED=0` 静态编译，不依赖 libc 版本，也不需要 python / bash / redis。
 
-> 本版对应上游 **1.14.0**（commit `24e59f8`，2026-11-22）。
+<!-- upstream-version:start -->
+> 本版对应上游提交 [`9d1d019`](https://github.com/misakano7545/workbuddy2api-panel/commit/9d1d0190c0fd5d9ae571aa0a871c2c2f7389edd7)（2026-12-02）：
+> test(proxypool): 探测抖动稳定性用例（状态双向翻转 + 无 goroutine 残留）
+>
+> 包版本 `1.15.0+git20261202.9d1d019`；只构建 **Cudy TR3000 v1（MT7981）+ ImmortalWrt 24.10-SNAPSHOT**。
+<!-- upstream-version:end -->
+
 > 打包层曾在 **Cudy TR3000 v1（MT7981）+ ImmortalWrt 24.10-SNAPSHOT** 实机安装验证；
-> 1.15.0-1 全部 32 个包已通过 `scripts/verify-ipk.py` 结构校验，二进制在 Windows 上做过同源冒烟
+> 两个包（主程序 + LuCI）均通过 `scripts/verify-ipk.py` 结构校验，二进制做过同源冒烟
 > （`/panel/`、`/v1/models`、`/panel/api/overview` 均正常返回）。
 
 ## 0. 仓库、下载与自动跟随上游
@@ -21,9 +27,9 @@
 | 成品 ipk 下载 | <https://github.com/YYNFFS/openwrt-wb2api/releases/latest> |
 | 上游网关项目 | <https://github.com/misakano7545/workbuddy2api-panel> |
 
-Releases 里的资产就是 `dist/` 下那 32 个包 + `SHA256SUMS.txt`，直接下载对应架构装即可，
-不需要自己编。文件名规则：`workbuddy2api_<版本>_<架构>.ipk`（24.10+，tar.gz 容器）与
-`workbuddy2api_<版本>_<架构>-legacy.ipk`（22.03/23.05，ar 容器）。
+Releases 里的资产就是 `dist/` 下那两个包（主程序 + LuCI）+ `SHA256SUMS.txt`，直接下载装即可，
+不需要自己编。文件名规则：`workbuddy2api_<版本>_aarch64_cortex-a53.ipk`（OpenWrt 24.10+，
+tar.gz 容器）。本仓库只构建这一种架构、不再发 `-legacy` 包；换设备见 `scripts/target.env`。
 
 ### 自动跟随上游
 
@@ -32,11 +38,16 @@ Releases 里的资产就是 `dist/` 下那 32 个包 + `SHA256SUMS.txt`，直接
 | 工作流 | 触发 | 干什么 |
 | --- | --- | --- |
 | `.github/workflows/sync-upstream.yml` | 每 6 小时 cron、手动 | 比对上游 HEAD 与 `.upstream-commit`；有变化就 rsync 源码 → `go mod vendor` → 重生成 `config.default.json` → 重算版本号 → 提交并 push |
-| `.github/workflows/build.yml` | push 到 main（改 `package/`、`scripts/`）、手动、每周一 | 交叉编译 7 个架构二进制 → 打 15 架构 × 2 容器的 ipk → `verify-ipk.py` 校验 → 发布 Release |
+| `.github/workflows/build.yml` | push 到 main（改 `package/`、`scripts/`）、手动、每周一 | 按 `scripts/target.env` 交叉编译 1 个二进制 → 打主程序 + LuCI 两个 ipk → `verify-ipk.py` 校验 → 发布 Release |
 
 同步工作流用内置 `GITHUB_TOKEN` 提交，而 GitHub 规定这类提交产生的 push 事件不会启动其它工作流，
 所以工作流在推送成功后显式 `gh workflow run build.yml` 派发一次构建（需要 `actions: write` 权限，已写在 yml 里）。
 整条链路是：**上游提交 → 自动同步 → 自动编译 → 自动发布**。
+
+同步脚本写完 `.upstream-*` 记录后会调用 `scripts/update-readme-version.py`，把 README 顶部
+锚点（`upstream-version`）里的版本、commit、日期、摘要和「当前基础版本」一起重写，文档不会
+再停在旧版本上。上游没变而 README 落后时，同步工作流的「校对 README 版本说明」也会单独提交
+一次 `docs(readme)` 纠偏，不会白跑一次编译。
 
 只想重建一次包（比如 Release 资产被删了）：Actions → `sync-upstream` → Run workflow → 勾 `rebuild`，
 它会跳过同步直接派发 `build.yml`；或直接跑 `build-ipk` 工作流。
@@ -100,7 +111,7 @@ POST /panel/api/update/install  → 202 {"ok":true,"restarting":true}
 
 当前基础版本是 **1.15.0**（上一轮是 1.14.0）：`1.15.0+git…` 系列带上了「面板更新器走本仓库 + opkg」
 这套改动，版本号必须严格大于已在路由器上跑的 `1.14.0+git20261120.be99749-1`，面板才会给出更新提示、
-opkg 才会认作升级而不是拒绝或降级。
+opkg 才会认作升级而不是拒绝或降级。（这一行的基础版本由同步脚本自动更新，不用手改。）
 
 上游 `package/workbuddy2api/src/AGENTS.md` 里写的是他们自己的发版方式（时间标签 `v2026.9.26.711`）；
 本仓库不用那套：这里要跟已发布的 `v1.14.0+git…` 保持单调递增，还要让 opkg 版本比较按
@@ -119,9 +130,12 @@ opkg 才会认作升级而不是拒绝或降级。
 ### 本地手动同步
 
 ```sh
-bash scripts/sync-upstream.sh          # 拉上游最新 → 同步源码 → vendor → 重算版本
-bash scripts/build-all.sh              # 本地交叉编译 + 打包（需要 go / python3 / rsync）
+bash scripts/sync-upstream.sh          # 拉上游最新 → 同步源码 → vendor → 重算版本 → 刷新 README
+bash scripts/build-all.sh              # 只编目标架构 + 打两个包（需要 go / python3 / rsync）
 ```
+
+README 顶部锚点里的版本 / commit / 日期 / 摘要由 `scripts/update-readme-version.py` 自动改，
+不用手写；换路由器只改 `scripts/target.env` 三行。
 
 想跟别的 fork：`UPSTREAM_URL=https://github.com/<你>/<fork>.git bash scripts/sync-upstream.sh`，
 或用工作流的环境变量 `UPSTREAM_URL`。
@@ -152,7 +166,7 @@ git -c url."https://github.com/".insteadOf=https://github.com/ push origin main
 
 | 项目 | 要求 |
 |---|---|
-| 主程序包 | OpenWrt 22.03 及以上 |
+| 主程序包 | OpenWrt 24.10 及以上（本仓库只出 `tgz` 容器；22.03/23.05 需把 `scripts/target.env` 的 `TARGET_FORMAT` 改 `ar` 重打） |
 | LuCI 界面包 | **OpenWrt 23.05 / 24.10**（JS 版 LuCI）；21.02、22.03 是 Lua 版，装主包后直接用网关自带面板 |
 | 内存 | 建议 ≥ 128 MB 可用 |
 | 存储 | 程序 + 数据约 20 MB（单包解包 13.4–15.7 MiB） |
@@ -163,15 +177,16 @@ OpenWrt **24.10 起把 ipk 容器从 `ar` 改成了 `tar.gz`**，两种格式互
 
 | 系统版本 | 该用哪个文件 |
 |---|---|
-| OpenWrt / ImmortalWrt **24.10 及以上** | `workbuddy2api_1.15.0+git<日期>.<sha>-1_<arch>.ipk` |
-| OpenWrt **22.03 / 23.05** | `workbuddy2api_1.15.0+git<日期>.<sha>-1_<arch>-legacy.ipk` |
+| OpenWrt / ImmortalWrt **24.10 及以上** | `workbuddy2api_<版本>_aarch64_cortex-a53.ipk`（本仓库只发这个） |
+| OpenWrt **22.03 / 23.05** | 本仓库不出 `-legacy` 包；需要时改 `TARGET_FORMAT=ar` 重跑 `scripts/build-all.sh` |
 
-装错会报 `Malformed package file` 或 `pkg_init_from_file` 错误，换另一个即可。
-LuCI 包同理（`luci-app-workbuddy2api_1.15.0+git<日期>.<sha>-1_all.ipk` / `..._all-legacy.ipk`）。
+装错会报 `Malformed package file` 或 `pkg_init_from_file` 错误。
+LuCI 包同理（`luci-app-workbuddy2api_<版本>_all.ipk`，架构无关）。
 
 ### 架构对照
 
-在路由器上执行 `opkg print-architecture | tail -1` 得到设备架构，再选对应 ipk：
+本仓库只构建 **`aarch64_cortex-a53`**（Cudy TR3000 v1 / MT7981）。下表是识别设备用的参考，
+换设备时把 `scripts/target.env` 里的 `TARGET_ARCH` / `TARGET_GOARCH` 改掉再构建：
 
 | 设备架构 | 典型设备 |
 |---|---|
@@ -181,24 +196,24 @@ LuCI 包同理（`luci-app-workbuddy2api_1.15.0+git<日期>.<sha>-1_all.ipk` / `
 | `arm_cortex-a7` / `arm_cortex-a7_neon-vfpv4` | IPQ40xx、MT7622 |
 | `arm_cortex-a9` / `arm_cortex-a9_vfpv3-d16` | 博通 BCM53xx 等 |
 | `arm_cortex-a5_vfpv4` / `arm_arm1176jzf-s_vfp` | 老 ARMv6/v7 设备 |
-| `aarch64_cortex-a53` / `aarch64_generic` | MT7981 / MT7986（AX3000T、Cudy TR3000）、R2S/R4S、IPQ60xx |
+| `aarch64_cortex-a53` / `aarch64_generic` | MT7981 / MT7986（AX3000T、Cudy TR3000）、R2S/R4S、IPQ60xx ← **当前构建目标** |
 | `x86_64` / `i386_pentium4` | 软路由 |
 
-15 个架构 × 2 种容器 + 2 个 LuCI 包 = `dist/` 下 32 个 ipk。
-包体积：主程序 **5.1–5.8 MB**，LuCI 包 **7.2 KB**；`SHA256SUMS.txt` 里是全部 32 个包的校验值。
+1 个架构（`aarch64_cortex-a53`）× 1 种容器（`tgz`）+ 1 个 LuCI 包 = `dist/` 下 **2 个 ipk**。
+包体积：主程序约 **6 MB**，LuCI 包约 **7 KB**；`SHA256SUMS.txt` 里是这两个包的校验值。
 
 ---
 
 ## 2. 安装
 
 ```sh
-# 1) 从 Releases 下对应架构的两个文件，上传到 /tmp（scp / WinSCP / LuCI 上传均可）
-#    文件名里的版本可能是 1.15.0+git20261122.24e59f8-1 这种形式，照抄即可
-# 2) 主程序（换成你设备的架构与格式）
-opkg install /tmp/workbuddy2api_1.15.0+git20261122.24e59f8-1_aarch64_cortex-a53.ipk
+# 1) 从 Releases 下这两个文件（版本号以 Release 页为准），上传到 /tmp（scp / WinSCP / LuCI 上传均可）
+#    文件名形如 workbuddy2api_<版本>_aarch64_cortex-a53.ipk
+# 2) 主程序
+opkg install /tmp/workbuddy2api_<版本>_aarch64_cortex-a53.ipk
 
-# 3) LuCI 界面（23.05+ 才需要）
-opkg install /tmp/luci-app-workbuddy2api_1.15.0+git20261122.24e59f8-1_all.ipk
+# 3) LuCI 界面（23.05+ 的 JS 版 LuCI）
+opkg install /tmp/luci-app-workbuddy2api_<版本>_all.ipk
 
 # 4) 装完自检
 opkg list-installed | grep workbuddy2api
@@ -432,6 +447,8 @@ init 脚本要点：`START=96`、`USE_PROCD=1`、`respawn 3600 5 0`、`nofile 40
 
 ### 方式 A：预编译打包（不需要 OpenWrt SDK，推荐）
 
+目标平台写在 `scripts/target.env`（默认 `aarch64_cortex-a53` + `linux/arm64` + `tgz`）：
+
 ```sh
 ./scripts/build-all.sh                      # Linux / macOS
 powershell -File scripts\build-all.ps1      # Windows（需 Go + Python）
@@ -440,14 +457,18 @@ powershell -File scripts\build-all.ps1 -SkipPack   # 只编二进制（版本自
 
 `build-all.ps1` 参数：`-GoRoot`、`-Python`、`-Version`（默认读 `.upstream-version`）、`-SkipPack`。
 内部固定 `GOOS=linux`、`CGO_ENABLED=0`、`GOFLAGS=-mod=vendor`、`GOTOOLCHAIN=auto`，
-产出 7 个二进制到 `prebuilt/`：`mipsle`(softfloat) / `mips`(softfloat) / `armv7` / `armv6` /
-`arm64` / `amd64` / `386`，版本串用 `-X main.appVersion=<版本>` 注入。
+只产出 1 个二进制 `prebuilt/wb2api-linux-<GOARCH>`（默认 `arm64`），版本串用
+`-X main.appVersion=<版本>` 注入。临时换目标：
 
-单架构打包 + 校验：
+```sh
+TARGET_ARCH=x86_64 TARGET_GOARCH=amd64 ./scripts/build-all.sh
+```
+
+构建脚本会先清 `dist/` 里的旧 ipk，再打两个包（主程序 + LuCI）。想只打包 / 只校验：
 
 ```sh
 python3 scripts/build-ipk.py --arch aarch64_cortex-a53 \
-        --binary prebuilt/wb2api-linux-arm64 --format both --out dist
+        --binary prebuilt/wb2api-linux-arm64 --format tgz --out dist
 python3 scripts/verify-ipk.py dist/*.ipk
 ```
 
@@ -497,7 +518,8 @@ rm -rf /etc/workbuddy2api          # 连同账号凭证一起删，谨慎
 ## 10. 常见问题
 
 **Q：`opkg install` 报 `Malformed package file`？**
-A：容器格式不对。24.10+ 用不带 `-legacy` 的包，22.03/23.05 用带 `-legacy` 的。
+A：容器格式不对。本仓库发的是 OpenWrt 24.10+ 的 `tar.gz` 容器；22.03/23.05 需要把
+`scripts/target.env` 的 `TARGET_FORMAT` 改成 `ar` 重新构建。
 
 **Q：`/healthz` 返回 503？**
 A：账号池没有可用账号时就是 503，加账号后恢复 200。
@@ -527,8 +549,8 @@ A：自动更新检查被 GitHub 限流，`update.auto_enabled=false` 时不影�
 
 ```
 openwrt-wb2api/
-├── dist/                          # 32 个预编译 ipk + SHA256SUMS.txt
-├── prebuilt/                      # 7 个架构的二进制
+├── dist/                          # 2 个预编译 ipk（主程序 + LuCI）+ SHA256SUMS.txt
+├── prebuilt/                      # 1 个目标架构的二进制（默认 arm64）
 ├── package/
 │   ├── workbuddy2api/             # 主程序包
 │   │   ├── Makefile
@@ -539,9 +561,11 @@ openwrt-wb2api/
 │       ├── Makefile
 │       └── root/                  # menu.d / acl.d / 四个视图
 └── scripts/
+    ├── target.env                 # 唯一出货目标：架构 / GOARCH / 容器格式
     ├── build-ipk.py               # ipk 打包器（ar / tar.gz 双格式，可复现）
     ├── gen-default-config.py      # 从上游 config.example.json 生成出厂模板
-    ├── verify-ipk.py              # ipk 结构与 ELF 架构校验（32 包全绿）
+    ├── update-readme-version.py   # 同步 README 顶部版本说明（同步链自动调用）
+    ├── verify-ipk.py              # ipk 结构与 ELF 架构校验（两个包全绿）
     ├── build-all.sh / .ps1        # 一键交叉编译 + 打包
     ├── deploy.py                  # SSH/SFTP 一键部署到路由器
     ├── probe-router.py            # 探测目标环境（架构 / 空间 / 已装版本）

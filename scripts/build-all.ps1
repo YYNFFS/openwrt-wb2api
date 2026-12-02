@@ -1,9 +1,12 @@
 <#
-  交叉编译全部架构的 wb2api 二进制，然后打成 ipk（Windows 版）。
+  交叉编译目标路由器的 wb2api 二进制，然后打成 ipk（Windows 版）。
+
+  只构建 scripts/target.env 里那一台设备（默认 Cudy TR3000 v1 / MT7981：
+  aarch64_cortex-a53 + linux/arm64 + tgz 容器），不再全架构出货。
 
   用法：
     powershell -ExecutionPolicy Bypass -File scripts\build-all.ps1
-    powershell -ExecutionPolicy Bypass -File scripts\build-all.ps1 -Version 1.15.0+git20261122.24e59f8 -GoRoot D:\go
+    powershell -ExecutionPolicy Bypass -File scripts\build-all.ps1 -Version 1.15.0+git20261201.47e040e -GoRoot D:\go
     powershell -ExecutionPolicy Bypass -File scripts\build-all.ps1 -SkipPack   # 只编二进制
 
   版本号来源：-Version > 仓库根 .upstream-version > 主 Makefile 的 PKG_VERSION。
@@ -22,6 +25,24 @@ $Src  = Join-Path $Root 'package\workbuddy2api\src'
 $Out  = Join-Path $Root 'prebuilt'
 $Dist = Join-Path $Root 'dist'
 
+# 目标平台单一来源：scripts\target.env（环境变量优先）
+$cfg = @{ TARGET_ARCH = 'aarch64_cortex-a53'; TARGET_GOARCH = 'arm64'; TARGET_FORMAT = 'tgz' }
+$targetFile = Join-Path $Root 'scripts\target.env'
+if (Test-Path $targetFile) {
+	foreach ($line in Get-Content $targetFile -Encoding UTF8) {
+		if ($line -match '^\s*:\s*"\$\{(?<k>TARGET_[A-Z_]+):=(?<v>[^}"]*)\}"') {
+			$cfg[$Matches.k] = $Matches.v.Trim()
+		}
+	}
+}
+foreach ($k in @('TARGET_ARCH', 'TARGET_GOARCH', 'TARGET_FORMAT')) {
+	$envVal = [Environment]::GetEnvironmentVariable($k)
+	if ($envVal) { $cfg[$k] = $envVal }
+}
+$Arch    = $cfg['TARGET_ARCH']
+$GoArch  = $cfg['TARGET_GOARCH']
+$Format  = $cfg['TARGET_FORMAT']
+
 if (-not $Version) {
 	$stampFile = Join-Path $Root '.upstream-version'
 	if (Test-Path $stampFile) {
@@ -35,6 +56,7 @@ if (-not $Version) {
 }
 if (-not $Version) { throw "拿不到版本号，用 -Version 指定" }
 Write-Host "== 版本 $Version"
+Write-Host "== 目标 $Arch（linux/$GoArch，$Format 容器）"
 
 if (-not $GoRoot -or -not (Test-Path (Join-Path $GoRoot 'bin\go.exe'))) {
 	$cmd = Get-Command go -ErrorAction SilentlyContinue
@@ -61,28 +83,14 @@ if (Test-Path $patcher) {
 
 $LdFlags = "-s -w -X main.appVersion=$Version"
 
-$targets = @(
-	@{ n = 'mipsle'; a = 'mipsle'; e = @{ GOMIPS = 'softfloat' } },
-	@{ n = 'mips';   a = 'mips';   e = @{ GOMIPS = 'softfloat' } },
-	@{ n = 'armv7';  a = 'arm';    e = @{ GOARM = '7' } },
-	@{ n = 'armv6';  a = 'arm';    e = @{ GOARM = '6' } },
-	@{ n = 'arm64';  a = 'arm64';  e = @{} },
-	@{ n = 'amd64';  a = 'amd64';  e = @{} },
-	@{ n = '386';    a = '386';    e = @{} }
-)
-
 Push-Location $Src
 try {
-	foreach ($t in $targets) {
-		$env:GOARCH = $t.a
-		foreach ($k in @('GOMIPS', 'GOARM')) { Remove-Item "env:$k" -ErrorAction SilentlyContinue }
-		foreach ($k in $t.e.Keys) { Set-Item "env:$k" $t.e[$k] }
-
-		Write-Host ">> linux/$($t.a) -> wb2api-linux-$($t.n)"
-		$dst = Join-Path $Out "wb2api-linux-$($t.n)"
-		& go build -trimpath -buildvcs=false -ldflags $LdFlags -o $dst ./cmd/server
-		if ($LASTEXITCODE -ne 0) { throw "build $($t.n) failed" }
-	}
+	$env:GOARCH = $GoArch
+	Remove-Item env:GOMIPS, env:GOARM -ErrorAction SilentlyContinue
+	Write-Host ">> linux/$GoArch -> wb2api-linux-$GoArch"
+	$dst = Join-Path $Out "wb2api-linux-$GoArch"
+	& go build -trimpath -buildvcs=false -ldflags $LdFlags -o $dst ./cmd/server
+	if ($LASTEXITCODE -ne 0) { throw "build $GoArch failed" }
 }
 finally {
 	Pop-Location
@@ -95,9 +103,15 @@ if ($SkipPack) {
 	return
 }
 
-# 两种容器格式都出：tgz = OpenWrt 24.10+，ar = 22.03/23.05 的 legacy
-& $Python (Join-Path $Root 'scripts\build-ipk.py') --all --format both --out $Dist
-if ($LASTEXITCODE -ne 0) { throw "build-ipk.py failed" }
+# 清掉上一次的产物，避免旧架构的包混进 dist
+Get-ChildItem $Dist -Filter '*.ipk' -ErrorAction SilentlyContinue | Remove-Item -Force
+Remove-Item (Join-Path $Dist 'SHA256SUMS.txt') -ErrorAction SilentlyContinue
+
+$Bin = Join-Path $Out "wb2api-linux-$GoArch"
+& $Python (Join-Path $Root 'scripts\build-ipk.py') --arch $Arch --binary $Bin --format $Format --out $Dist
+if ($LASTEXITCODE -ne 0) { throw "build-ipk.py (main) failed" }
+& $Python (Join-Path $Root 'scripts\build-ipk.py') --only luci --format $Format --out $Dist
+if ($LASTEXITCODE -ne 0) { throw "build-ipk.py (luci) failed" }
 
 Write-Host "`n== dist =="
 Get-ChildItem $Dist | Select-Object Name, Length

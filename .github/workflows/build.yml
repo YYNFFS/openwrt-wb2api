@@ -6,8 +6,10 @@
 #   - 手动 workflow_dispatch
 #   - 每周一 05:00 UTC 重建一次，防止 Release 资产丢失或过期
 #
-# 产出：7 个静态二进制 → 15 个 OpenWrt 架构 × 2 种容器格式（tgz / ar-legacy）
-#       + LuCI 界面包 = 32 个 ipk，全部作为 Release 资产发布。
+# 目标平台来自 scripts/target.env（默认 Cudy TR3000 v1 / MT7981 + ImmortalWrt 24.10）：
+#   产出 1 个静态二进制（linux/arm64）→ 1 个架构（aarch64_cortex-a53）的 tgz ipk
+#   + LuCI 界面包 = 2 个 ipk，全部作为 Release 资产发布。
+# 换路由器只改 scripts/target.env，工作流不用动。
 #
 name: build-ipk
 
@@ -73,6 +75,8 @@ jobs:
         run: |
           set -e
           ls dist/
+          # 只发目标架构：主程序 + LuCI 两个包，多了说明有旧产物没清干净
+          test "$(ls dist/*.ipk | wc -l)" -eq 2 || { echo "dist 里不是 2 个包（主程序 + LuCI）"; exit 1; }
           python3 scripts/verify-ipk.py dist/*.ipk
 
       - name: 生成 SHA256SUMS
@@ -105,12 +109,12 @@ jobs:
             echo "## 安装"
             echo
             echo '```sh'
-            echo "# OpenWrt 24.10+，架构按 uname -m / cat /etc/openwrt_release 的 DISTRIB_ARCH 选"
+            echo "# 本仓库只构建 aarch64_cortex-a53（Cudy TR3000 v1 / MT7981，OpenWrt 24.10+ tgz 容器）"
             echo "opkg install workbuddy2api_${{ steps.ver.outputs.version }}-1_aarch64_cortex-a53.ipk"
             echo "opkg install luci-app-workbuddy2api_${{ steps.ver.outputs.version }}-1_all.ipk"
             echo '```'
             echo
-            echo "- 22.03 / 23.05 请装文件名带 \`-legacy\` 的 ar 容器版本"
+            echo "- 换设备（别的架构 / 22.03-23.05 的 ar 容器）：改 \`scripts/target.env\` 后重跑本工作流"
             echo "- 出厂监听 \`0.0.0.0:7863\`，面板 \`http://<路由器IP>:7863/panel/\`"
             echo "- API Key 首次启动自动生成：\`grep api_key /etc/workbuddy2api/config.json\`"
             echo

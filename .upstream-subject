@@ -1,1 +1,1 @@
-feat(panel,upstream): 面板单列付费变体（ModelRateLimitCap.paidId，免费额度撞顶后按积分续跑）(#310)
+test(proxypool): 探测抖动稳定性用例（状态双向翻转 + 无 goroutine 残留）

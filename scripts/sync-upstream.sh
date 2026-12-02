@@ -9,6 +9,7 @@
 #   4. 重新生成 files/config.default.json（上游 config.example.json 的 OpenWrt 口径）
 #   5. 版本号 = 基础版本 +git<YYYYMMDD>.<sha7>，写进两个 Makefile 与 .upstream-version
 #   6. 记录 .upstream-commit / .upstream-date / .upstream-subject 供工作流判断是否变更
+#   7. 用 scripts/update-readme-version.py 重写 README 顶部的版本说明（锚点块 + 基础版本）
 #
 # 用法：
 #   bash scripts/sync-upstream.sh                 # 正常同步
@@ -118,6 +119,10 @@ printf '%s\n' "$SHA"   > .upstream-commit
 printf '%s\n' "$VERSION" > .upstream-version
 printf '%s\n' "$UDATE" > .upstream-date
 printf '%s\n' "$SUBJ"  > .upstream-subject
+
+echo "== 同步 README 版本说明"
+# README 顶部那段由锚点包着，版本/commit/日期/摘要每次同步后重写，避免文档落后于包
+"$PY" scripts/update-readme-version.py
 
 echo "== 结果"
 grep -h '^PKG_VERSION:' "$MAIN_MK" "$LUCI_MK" | sed 's/^/   /'

@@ -7,7 +7,7 @@
 #
 # 流程：比对上游 HEAD 与本仓库 .upstream-commit → 有变化就同步源码 / 重新 vendor /
 #       重生成出配置 / 版本号 = 基础版本+git<日期>.<sha7> → 提交并 push。
-#       push 会连带触发 build-ipk.yml，自动编译并发布 Release（32 个 ipk + SHA256SUMS）。
+#       push 会连带触发 build-ipk.yml，自动编译并发布 Release（主程序 + LuCI 两个 ipk + SHA256SUMS）。
 #
 name: sync-upstream
 
@@ -84,6 +84,20 @@ jobs:
         if: steps.decide.outputs.changed == 'true'
         run: bash scripts/sync-upstream.sh
 
+      - name: 校对 README 版本说明
+        id: readme
+        # 上游没变也要跑：上一次同步漏提交 README 时，这里会把文档纠回当前版本
+        run: |
+          set -e
+          python3 scripts/update-readme-version.py
+          if [ -n "$(git status --porcelain README.md)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "README 已更新"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "README 已是当前版本"
+          fi
+
       - name: 校验生成物
         if: steps.decide.outputs.changed == 'true'
         run: |
@@ -103,11 +117,13 @@ jobs:
           test -f package/workbuddy2api/src/go.mod
           test -d package/workbuddy2api/src/vendor
           test -f .upstream-version
+          test -f scripts/target.env
+          python3 scripts/update-readme-version.py --check
           cat .upstream-commit .upstream-date .upstream-version
 
       - name: 提交并推送
         id: commit
-        if: steps.decide.outputs.changed == 'true'
+        if: steps.decide.outputs.changed == 'true' || steps.readme.outputs.changed == 'true'
         run: |
           set -e
           git config user.name "github-actions[bot]"
@@ -122,7 +138,11 @@ jobs:
           SUBJ=$(cat .upstream-subject)
           VER=$(cat .upstream-version)
           git add -A
-          git commit -m "chore(sync): 跟随上游 ${SHORT}（${DATE}）${SUBJ}" -m "包版本 ${VER}"
+          if [ "${{ steps.decide.outputs.changed }}" = "true" ]; then
+            git commit -m "chore(sync): 跟随上游 ${SHORT}（${DATE}）${SUBJ}" -m "包版本 ${VER}"
+          else
+            git commit -m "docs(readme): 同步版本说明到 ${VER}"
+          fi
           git push origin HEAD:main
           echo "pushed=true" >> "$GITHUB_OUTPUT"
           echo "已推送 ${VER}"
@@ -130,7 +150,8 @@ jobs:
       - name: 触发构建工作流
         # 注意：workflow_dispatch 的布尔输入在 inputs 上下文里是 boolean，
         # 与字符串 'true' 比较会走数字强制转换而恒为 false，故读 github.event.inputs（字符串）。
-        if: steps.commit.outputs.pushed == 'true' || github.event.inputs.rebuild == 'true'
+        # 只有「上游真的变了」或手动勾 rebuild 才构建；纯 README 纠偏提交不浪费一次编译。
+        if: steps.commit.outputs.pushed == 'true' && (steps.decide.outputs.changed == 'true' || github.event.inputs.rebuild == 'true')
         env:
           GH_TOKEN: ${{ github.token }}
           VER: ${{ steps.decide.outputs.changed }}
