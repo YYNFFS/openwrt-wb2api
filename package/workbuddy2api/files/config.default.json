@@ -1,7 +1,6 @@
 {
   "listen": "0.0.0.0:7863",
   "api_key": "test_key",
-  "auth_dir": "/etc/workbuddy2api/auths",
   "state_file": "/etc/workbuddy2api/data/state.json",
   "dns_servers": [],
   "server": {
@@ -188,5 +187,6 @@
   "watchdog": {
     "enabled": false,
     "interval_seconds": 3600
-  }
+  },
+  "auth_dir": "/etc/workbuddy2api/auths"
 }

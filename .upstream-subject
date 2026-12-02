@@ -1,1 +1,1 @@
-feat(panel,pool): 模型规则支持积分线（#309）；修模型规则页账号表「操作」列被压没
+feat(panel,upstream): 面板单列付费变体（ModelRateLimitCap.paidId，免费额度撞顶后按积分续跑）(#310)
