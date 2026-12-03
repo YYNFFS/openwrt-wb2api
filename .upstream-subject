@@ -1,1 +1,1 @@
-test(proxypool): 探测抖动稳定性用例（状态双向翻转 + 无 goroutine 残留）
+test(proxypool): 抖动用例的慢节点改成 3s，去掉 1s vs 1s 的掷硬币

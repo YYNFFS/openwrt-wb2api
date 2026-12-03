@@ -9,10 +9,10 @@
 二进制 `CGO_ENABLED=0` 静态编译，不依赖 libc 版本，也不需要 python / bash / redis。
 
 <!-- upstream-version:start -->
-> 本版对应上游提交 [`9d1d019`](https://github.com/misakano7545/workbuddy2api-panel/commit/9d1d0190c0fd5d9ae571aa0a871c2c2f7389edd7)（2026-12-02）：
-> test(proxypool): 探测抖动稳定性用例（状态双向翻转 + 无 goroutine 残留）
+> 本版对应上游提交 [`0bd4cff`](https://github.com/misakano7545/workbuddy2api-panel/commit/0bd4cff83f87149301ea9a4889b5c722b849da1a)（2026-12-03）：
+> test(proxypool): 抖动用例的慢节点改成 3s，去掉 1s vs 1s 的掷硬币
 >
-> 包版本 `1.15.0+git20261202.9d1d019`；只构建 **Cudy TR3000 v1（MT7981）+ ImmortalWrt 24.10-SNAPSHOT**。
+> 包版本 `1.15.0+git20261203.0bd4cff`；只构建 **Cudy TR3000 v1（MT7981）+ ImmortalWrt 24.10-SNAPSHOT**。
 <!-- upstream-version:end -->
 
 > 打包层曾在 **Cudy TR3000 v1（MT7981）+ ImmortalWrt 24.10-SNAPSHOT** 实机安装验证；
