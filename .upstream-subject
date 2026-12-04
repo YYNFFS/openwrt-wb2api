@@ -1,1 +1,1 @@
-test(proxypool): 抖动用例的慢节点改成 3s，去掉 1s vs 1s 的掷硬币
+docs(readme): 说清裸模型名固定走 cn 域，跨域用前缀或模型映射（#320）
