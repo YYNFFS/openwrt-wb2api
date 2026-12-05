@@ -9,10 +9,10 @@
 二进制 `CGO_ENABLED=0` 静态编译，不依赖 libc 版本，也不需要 python / bash / redis。
 
 <!-- upstream-version:start -->
-> 本版对应上游提交 [`ca11392`](https://github.com/misakano7545/workbuddy2api-panel/commit/ca1139253c55b4ee96fc9168d79139779782d73a)（2026-12-04）：
-> test(session): 钉住「账号级失败走 Demote 不动绑定镜像」的接线 + 示例暴露新旋钮
+> 本版对应上游提交 [`281f390`](https://github.com/misakano7545/workbuddy2api-panel/commit/281f3907486b1b52bddf0a0eb818ddb155deafb7)（2026-12-05）：
+> fix(autobot): 流式探活改成三次重试，别让一次网关排队烧掉整片
 >
-> 包版本 `1.15.0+git20261204.ca11392`；只构建 **Cudy TR3000 v1（MT7981）+ ImmortalWrt 24.10-SNAPSHOT**。
+> 包版本 `1.15.0+git20261205.281f390`；只构建 **Cudy TR3000 v1（MT7981）+ ImmortalWrt 24.10-SNAPSHOT**。
 <!-- upstream-version:end -->
 
 > 打包层曾在 **Cudy TR3000 v1（MT7981）+ ImmortalWrt 24.10-SNAPSHOT** 实机安装验证；

@@ -86,7 +86,16 @@
     "timeout_seconds": 120,
     "tls_fingerprint": "node",
     "header_timeout_seconds": 120,
+    "model_header_timeout_seconds": {
+      "glm-5.3-flash": 240,
+      "glm-5.3": 300,
+      "deepseek-v4.1-flash": 600,
+      "deepseek-v4-flash": 600
+    },
     "idle_timeout_seconds": 300,
+    "conn_pool_per_credential": true,
+    "conn_pool_max_identities": 512,
+    "conn_pool_idle_seconds": 300,
     "user_agent": "",
     "client_version": "",
     "cli_version": "",
@@ -158,7 +167,12 @@
     "credit_floor": 100,
     "model_quota_skip_percent": 0,
     "reserve_credits": 10,
-    "model_fallback": {}
+    "model_fallback": {},
+    "quota_scan_enabled": false,
+    "quota_scan_interval_minutes": 360,
+    "quota_scan_batch": 4,
+    "quota_scan_models": [],
+    "quota_scan_max_fails": 3
   },
   "session_sticky": {
     "enabled": true,
