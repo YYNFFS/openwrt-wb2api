@@ -125,7 +125,8 @@
   },
   "models": {
     "hidden": [],
-    "allowed": []
+    "allowed": [],
+    "bare_realm": ""
   },
   "security": {
     "ip_blacklist": []

@@ -1,1 +1,1 @@
-fix(autobot): 流式探活改成三次重试，别让一次网关排队烧掉整片
+feat(models): 裸名域偏好 models.bare_realm 三档 cn/global/auto，默认零变化
