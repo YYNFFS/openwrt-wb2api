@@ -101,7 +101,8 @@ if [ "$PKG" = "apk" ]; then
 	MAIN=$(echo "$ASSETS" | grep -oE '"name": *"workbuddy2api-[^"]*\.apk"' | head -1 | sed 's/.*"name": *"//;s/"$//')
 	LUCI=$(echo "$ASSETS" | grep -oE '"name": *"luci-app-workbuddy2api-[^"]*\.apk"' | head -1 | sed 's/.*"name": *"//;s/"$//')
 	if [ -z "$MAIN" ] || [ -z "$LUCI" ]; then
-		APKVER=$(echo "$VER" | sed -r 's/^([0-9][0-9.]*)\+git([0-9]{8})\.([0-9a-f]{7,40})$/\1_git\2~\3-r1/')
+		# 资产名用点（GitHub 会把 ~ 改写成 .），包内版本仍是 _git…~…
+		APKVER=$(echo "$VER" | sed -r 's/^([0-9][0-9.]*)\+git([0-9]{8})\.([0-9a-f]{7,40})$/\1_git\2~\3-r1/' | tr '~' '.')
 		MAIN="workbuddy2api-${APKVER}.apk"
 		LUCI="luci-app-workbuddy2api-${APKVER}.apk"
 	fi

@@ -74,6 +74,16 @@ def apk_version(ver: str, release: str) -> str:
     return v
 
 
+def apk_filename_version(ver: str) -> str:
+    """包文件名里把 `~` 换成 `.`。
+
+    原因：GitHub Release 会把资产名里的 `~` 改写成 `.`，写成 `~` 的资产名在
+    Releases 页面/下载 URL 上都对不上（实际 404）。apk 只要求「元数据版本」合法，
+    不要求文件名与版本一致，所以文件名用点、元数据保持 `_git…~…`。
+    """
+    return apk_version(ver, RELEASE).replace("~", ".")
+
+
 def find_apk() -> str:
     env = os.environ.get("APK_BIN", "").strip()
     if env:
@@ -213,7 +223,7 @@ def build_main(arch: str, binary: Path, out_dir: Path) -> Path:
         put_text(scripts_dir / "pre-deinstall", MAIN_PRE_DEINSTALL, 0o755)
 
         ver = apk_version(VERSION, RELEASE)
-        out = out_dir / ("workbuddy2api-%s.apk" % ver)
+        out = out_dir / ("workbuddy2api-%s.apk" % apk_filename_version(VERSION))
         out_dir.mkdir(parents=True, exist_ok=True)
 
         installed_kb = sum(
@@ -264,7 +274,7 @@ def build_luci(out_dir: Path) -> Path:
         put_text(scripts_dir / "post-install", LUCI_POST_INSTALL, 0o755)
 
         ver = apk_version(VERSION, RELEASE)
-        out = out_dir / ("luci-app-workbuddy2api-%s.apk" % ver)
+        out = out_dir / ("luci-app-workbuddy2api-%s.apk" % apk_filename_version(VERSION))
         out_dir.mkdir(parents=True, exist_ok=True)
 
         installed_kb = sum(

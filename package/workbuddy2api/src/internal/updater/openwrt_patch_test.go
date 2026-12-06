@@ -103,11 +103,11 @@ func TestApkAssetNames(t *testing.T) {
 		"1.15.0+git20261202.9d1d019", // Release tag 形式
 		"1.15.0_git20261202~9d1d019", // 已经是 apk 形式
 	} {
-		want := "workbuddy2api-1.15.0_git20261202~9d1d019-r1.apk"
+		want := "workbuddy2api-1.15.0_git20261202.9d1d019-r1.apk"
 		if got := apkEnv.mainAssetName(ver); got != want {
 			t.Fatalf("apk 主包名(%q) = %q，期望 %q", ver, got, want)
 		}
-		if got := apkEnv.luciAssetName(ver); got != "luci-app-workbuddy2api-1.15.0_git20261202~9d1d019-r1.apk" {
+		if got := apkEnv.luciAssetName(ver); got != "luci-app-workbuddy2api-1.15.0_git20261202.9d1d019-r1.apk" {
 			t.Fatalf("apk LuCI 包名(%q) = %q", ver, got)
 		}
 	}

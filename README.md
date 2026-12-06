@@ -31,12 +31,14 @@
 本仓库因此改用 `apk mkpkg` 打包，一次只出两个文件：
 
 ```
-workbuddy2api-1.15.0_git20261202~9d1d019-r1.apk          # 主程序（aarch64_cortex-a53）
-luci-app-workbuddy2api-1.15.0_git20261202~9d1d019-r1.apk # LuCI 界面（noarch）
+workbuddy2api-1.15.0_git20261202.9d1d019-r1.apk          # 主程序（aarch64_cortex-a53）
+luci-app-workbuddy2api-1.15.0_git20261202.9d1d019-r1.apk # LuCI 界面（noarch）
 ```
 
 版本串是 apk 语法：源码仓库里的 `1.15.0+git20261202.9d1d019` 转成
 `1.15.0_git20261202~9d1d019-r1`（apk 不允许 `+`，后缀后也不能跟点；`_git` 后缀排序高于裸版本号）。
+**文件名**里把 `~` 写成 `.`（`1.15.0_git20261202.9d1d019-r1`）：GitHub Release 会把资产名里的
+`~` 改写成 `.`，用 `~` 拼出来的下载 URL 是 404；包内元数据仍是 `_git…~…`，apk 只校验元数据。
 包**没有签名**（签名私钥不进仓库），安装时加 `--allow-untrusted`；SHA256SUMS 仍随 Release 发布，
 升级脚本会先核对再装。
 
@@ -64,7 +66,7 @@ luci-app-workbuddy2api-1.15.0_git20261202~9d1d019-r1.apk # LuCI 界面（noarch�
 | 面板按钮 | 实际行为 |
 | --- | --- |
 | 检查更新 | 读 `https://api.github.com/repos/YYNFFS/openwrt-wb2api/releases`，按版本号取最新一个 |
-| 安装（一键更新） | 认 `/etc/apk` 判出 apk 体系 → 按 `aarch64_cortex-a53` 挑两个 `.apk` → 下到 `/tmp/wb2api-update/` → 校验 sha256 → setsid 执行 `apk add --allow-untrusted` → 重启服务 |
+| 安装（一键更新） | 认 `/etc/apk` 判出 apk 体系 → 按资产名（文件名的 `~` 已写成 `.`）挑两个 `.apk` → 下到 `/tmp/wb2api-update/` → 校验 sha256 → setsid 执行 `apk add --allow-untrusted` → 重启服务 |
 | 打开 Release | 跳到本仓库对应 Release 页面 |
 | 自动更新 | `config.json` 的 `update.auto_enabled` / `auto_time`（默认关，出厂模板是 `false`） |
 
@@ -164,10 +166,10 @@ apk --print-arch                  # 25.12 上等价命令
 ```sh
 # 1) 从 Releases 下这两个 apk，上传到 /tmp（scp / WinSCP / LuCI 上传均可）
 # 2) 主程序（未签名，必须 --allow-untrusted）
-apk add --allow-untrusted /tmp/workbuddy2api-1.15.0_git20261202~9d1d019-r1.apk
+apk add --allow-untrusted /tmp/workbuddy2api-<版本>.apk
 
 # 3) LuCI 界面
-apk add --allow-untrusted /tmp/luci-app-workbuddy2api-1.15.0_git20261202~9d1d019-r1.apk
+apk add --allow-untrusted /tmp/luci-app-workbuddy2api-<版本>.apk
 
 # 4) 装完自检
 apk info -v workbuddy2api

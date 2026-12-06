@@ -109,16 +109,22 @@ func apkVersion(version string) string {
 	return fmt.Sprintf("%s_git%s~%s-r1", base, date, sha)
 }
 
+// apkAssetVersion Release 资产名用点代替 `~`：GitHub 会把资产名里的 `~` 改写为 `.`，
+// 用 `~` 拼出来的下载 URL 实际是 404；包内元数据仍是 `_git…~…`。
+func apkAssetVersion(version string) string {
+	return strings.ReplaceAll(apkVersion(version), "~", ".")
+}
+
 func (e openwrtEnv) mainAssetName(version string) string {
 	if e.apkMode() {
-		return fmt.Sprintf("workbuddy2api-%s.apk", apkVersion(version))
+		return fmt.Sprintf("workbuddy2api-%s.apk", apkAssetVersion(version))
 	}
 	return fmt.Sprintf("workbuddy2api_%s-1_%s%s.ipk", version, e.Arch, e.suffix())
 }
 
 func (e openwrtEnv) luciAssetName(version string) string {
 	if e.apkMode() {
-		return fmt.Sprintf("luci-app-workbuddy2api-%s.apk", apkVersion(version))
+		return fmt.Sprintf("luci-app-workbuddy2api-%s.apk", apkAssetVersion(version))
 	}
 	return fmt.Sprintf("luci-app-workbuddy2api_%s-1_all%s.ipk", version, e.suffix())
 }

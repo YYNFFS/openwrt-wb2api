@@ -128,6 +128,7 @@ def fetch_release(ver, arch, suffix, pkg="ipk"):
         luci = [n for n in assets if n.startswith("luci-app-workbuddy2api-")]
         if not main or not luci:
             apkv = apk_version(ver)
+            apkv = apkv.replace("~", ".")  # 资产名用点（GitHub 会改写 ~）
             names = ["workbuddy2api-%s.apk" % apkv,
                      "luci-app-workbuddy2api-%s.apk" % apkv,
                      "SHA256SUMS.txt"]
