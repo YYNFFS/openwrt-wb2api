@@ -121,9 +121,15 @@ fi
 # ---------- 下载 ----------
 mkdir -p /tmp/wb2api-update
 cd /tmp/wb2api-update
+# GitHub 直连在国内经常被截断（下到一半就断，sha256 必错），
+# 失败或校验不过时自动换加速站重下。
+MIRROR=${MIRROR:-https://ghproxy.felicity.land/https://github.com}
 for f in "$MAIN" "$LUCI" SHA256SUMS.txt; do
 	say "下载 $f"
-	curl -fsSL -o "$f" "$ASSET_HOST/$REPO/releases/download/$TAG/$f" || die "下载失败：$f"
+	if ! curl -fsSL -m 300 -o "$f" "$ASSET_HOST/$REPO/releases/download/$TAG/$f"; then
+		say "直连失败，改用镜像 $MIRROR"
+		curl -fsSL -m 300 -o "$f" "$MIRROR/$REPO/releases/download/$TAG/$f" || die "下载失败：$f"
+	fi
 done
 
 say "校验 SHA256"
@@ -131,7 +137,12 @@ for f in "$MAIN" "$LUCI"; do
 	want=$(awk -v n="$f" '$2==n{print $1}' SHA256SUMS.txt)
 	[ -n "$want" ] || die "SHA256SUMS.txt 里没有 $f"
 	got=$(sha256sum "$f" | awk '{print $1}')
-	[ "$want" = "$got" ] || die "$f 校验不符：期望 $want 实得 $got"
+	if [ "$want" != "$got" ]; then
+		say "$f 校验不符（直连可能被截断），改用镜像重下"
+		curl -fsSL -m 300 -o "$f" "$MIRROR/$REPO/releases/download/$TAG/$f" || die "镜像下载失败：$f"
+		got=$(sha256sum "$f" | awk '{print $1}')
+	fi
+	[ "$want" = "$got" ] || die "$f 校验不符：期望 $want 实得 $got（可设 ASSET_HOST / MIRROR 换源）"
 	echo "   ok  $f"
 done
 
