@@ -176,12 +176,25 @@ jobs:
         run: |
           set -e
           TAG="${{ steps.ver.outputs.tag }}"
+          PKG="${{ steps.ver.outputs.pkg }}"
+          # 只上传真实存在的文件：glob 不匹配时不能把字面量传给 gh
+          shopt -s nullglob
+          FILES=(dist/*.apk dist/*.ipk dist/SHA256SUMS.txt)
+          [ ${#FILES[@]} -gt 0 ] || { echo "dist 里没有可发布的文件"; exit 1; }
+          echo "将发布：${FILES[*]}"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/*.apk dist/*.ipk dist/SHA256SUMS.txt --clobber 2>/dev/null || true
+            # 清掉与本次格式不符的旧资产（apk 目标不保留 ipk，反之亦然）
+            for a in $(gh release view "$TAG" --json assets -q '.assets[].name'); do
+              case "$a" in
+                *.apk) [ "$PKG" = "apk" ] || { echo "删除旧资产 $a"; gh release delete-asset "$TAG" "$a" -y; } ;;
+                *.ipk) [ "$PKG" = "ipk" ] || { echo "删除旧资产 $a"; gh release delete-asset "$TAG" "$a" -y; } ;;
+              esac
+            done
+            gh release upload "$TAG" "${FILES[@]}" --clobber
             gh release edit "$TAG" --notes-file RELEASE_NOTES.md
             echo "已更新已有 Release $TAG"
           else
-            gh release create "$TAG" dist/*.apk dist/*.ipk dist/SHA256SUMS.txt \
+            gh release create "$TAG" "${FILES[@]}" \
               --title "workbuddy2api ${{ steps.ver.outputs.version }}" \
               --notes-file RELEASE_NOTES.md \
               --target main \
