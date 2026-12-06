@@ -103,6 +103,16 @@ if [ "$TARGET_PKG" = "apk" ]; then
 		APK_BIN="$ROOT/.toolchain/apk.static"
 	fi
 	export APK_BIN
+	# 有签名私钥就签：.toolchain/apk-sign.pem（CI 从 Secret 落盘到这里）
+	if [ -z "${APK_SIGN_KEY:-}" ] && [ -f "$ROOT/.toolchain/apk-sign.pem" ]; then
+		APK_SIGN_KEY="$ROOT/.toolchain/apk-sign.pem"
+	fi
+	if [ -n "${APK_SIGN_KEY:-}" ]; then
+		export APK_SIGN_KEY
+		openssl rsa -in "$APK_SIGN_KEY" -pubout -out "$DIST/apk-key.pub" 2>/dev/null
+		export APK_PUBKEY="$DIST/apk-key.pub"
+		echo "== 将用 $APK_SIGN_KEY 签名，公钥 $DIST/apk-key.pub"
+	fi
 	"$PY" scripts/build-apk.py --arch "$TARGET_ARCH" --binary "$BIN" --out "$DIST"
 	"$PY" scripts/build-apk.py --only luci --out "$DIST"
 else

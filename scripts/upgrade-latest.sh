@@ -124,11 +124,16 @@ cd /tmp/wb2api-update
 # GitHub 直连在国内经常被截断（下到一半就断，sha256 必错），
 # 失败或校验不过时自动换加速站重下。
 MIRROR=${MIRROR:-https://ghproxy.felicity.land/https://github.com}
-for f in "$MAIN" "$LUCI" SHA256SUMS.txt; do
+KEYFILE=apk-key.pub
+for f in "$MAIN" "$LUCI" SHA256SUMS.txt "$KEYFILE"; do
 	say "下载 $f"
 	if ! curl -fsSL -m 300 -o "$f" "$ASSET_HOST/$REPO/releases/download/$TAG/$f"; then
+		[ "$f" = "$KEYFILE" ] && { echo "   没有 $f（未签名发布），跳过"; continue; }
 		say "直连失败，改用镜像 $MIRROR"
-		curl -fsSL -m 300 -o "$f" "$MIRROR/$REPO/releases/download/$TAG/$f" || die "下载失败：$f"
+		curl -fsSL -m 300 -o "$f" "$MIRROR/$REPO/releases/download/$TAG/$f" || {
+			[ "$f" = "$KEYFILE" ] && continue
+			die "下载失败：$f"
+		}
 	fi
 done
 
@@ -146,13 +151,22 @@ for f in "$MAIN" "$LUCI"; do
 	echo "   ok  $f"
 done
 
+# ---------- 公钥 ----------
+TRUST="--allow-untrusted"
+if [ "$PKG" = "apk" ] && [ -s "$KEYFILE" ]; then
+	mkdir -p /etc/apk/keys
+	cp "$KEYFILE" /etc/apk/keys/
+	TRUST=""
+	say "已安装签名公钥 /etc/apk/keys/$KEYFILE"
+fi
+
 # ---------- 安装 ----------
 if [ "$PKG" = "apk" ]; then
 	say "安装主程序（apk add --allow-untrusted）"
-	apk add --allow-untrusted "/tmp/wb2api-update/$MAIN" 2>&1 | tail -6
+	apk add $TRUST "/tmp/wb2api-update/$MAIN" 2>&1 | tail -6
 	if [ -z "$LUCI_INSTALLED" ] || [ "$LUCI_VER" != "$(apk info -v luci-app-workbuddy2api 2>/dev/null | head -1 | sed 's/^luci-app-workbuddy2api-//')" ]; then
 		say "安装 LuCI 界面"
-		apk add --allow-untrusted "/tmp/wb2api-update/$LUCI" 2>&1 | tail -4
+		apk add $TRUST "/tmp/wb2api-update/$LUCI" 2>&1 | tail -4
 	else
 		say "LuCI 界面已是最新，跳过"
 	fi

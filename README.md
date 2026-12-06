@@ -39,8 +39,16 @@ luci-app-workbuddy2api-1.15.0_git20261202.9d1d019-r1.apk # LuCI 界面（noarch�
 `1.15.0_git20261202~9d1d019-r1`（apk 不允许 `+`，后缀后也不能跟点；`_git` 后缀排序高于裸版本号）。
 **文件名**里把 `~` 写成 `.`（`1.15.0_git20261202.9d1d019-r1`）：GitHub Release 会把资产名里的
 `~` 改写成 `.`，用 `~` 拼出来的下载 URL 是 404；包内元数据仍是 `_git…~…`，apk 只校验元数据。
-包**没有签名**（签名私钥不进仓库），安装时加 `--allow-untrusted`；SHA256SUMS 仍随 Release 发布，
-升级脚本会先核对再装。
+包**已签名**（CI 用仓库 Secret `APK_SIGN_KEY` 里的私钥签，公钥 `apk-key.pub` 随仓库与 Release 发布）。
+首次安装前把公钥放到路由器，之后 `apk add` 不需要再带 `--allow-untrusted`：
+
+```sh
+mkdir -p /etc/apk/keys
+cp apk-key.pub /etc/apk/keys/
+```
+
+没有公钥时仍可用 `apk add --allow-untrusted` 安装（LuCI 的「上传软件包」不带这个参数，
+所以要么先装公钥，要么用 SSH）。
 
 ### 自动跟随上游
 
@@ -165,11 +173,14 @@ apk --print-arch                  # 25.12 上等价命令
 
 ```sh
 # 1) 从 Releases 下这两个 apk，上传到 /tmp（scp / WinSCP / LuCI 上传均可）
-# 2) 主程序（未签名，必须 --allow-untrusted）
-apk add --allow-untrusted /tmp/workbuddy2api-<版本>.apk
+# 2) 先放签名公钥（只需一次）
+mkdir -p /etc/apk/keys && cp /tmp/apk-key.pub /etc/apk/keys/
+
+# 3) 主程序（已签名，无需 --allow-untrusted；没公钥时改成 apk add --allow-untrusted）
+apk add /tmp/workbuddy2api-<版本>.apk
 
 # 3) LuCI 界面
-apk add --allow-untrusted /tmp/luci-app-workbuddy2api-<版本>.apk
+apk add /tmp/luci-app-workbuddy2api-<版本>.apk
 
 # 4) 装完自检
 apk info -v workbuddy2api
@@ -333,8 +344,8 @@ rm -rf /etc/workbuddy2api          # 连同账号凭证一起删，谨慎
 
 ## 8. 常见问题
 
-**Q：`apk add` 报 `UNTRUSTED signature` / 拒绝安装？**
-A：包未签名，命令里必须有 `--allow-untrusted`。面板一键更新与 `upgrade-latest.sh` 已经带上。
+**Q：`apk add` 报 `UNTRUSTED signature` / 拒绝安装（LuCI 上传也会这样）？**
+A：公钥没装。把 Release 里的 `apk-key.pub` 放到 `/etc/apk/keys/` 再装；或临时加 `--allow-untrusted`。
 
 **Q：`apk add` 报 `unsatisfiable constraints: libc`？**
 A：固件不是 25.12 或包架构不对。先在路由器确认 `apk --print-arch` 输出 `aarch64_cortex-a53`。

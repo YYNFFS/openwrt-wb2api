@@ -144,6 +144,15 @@ def check_apk(apk_bin: str, path: Path):
         else:
             ok("arch = %s" % want_arch)
 
+    if os.environ.get("APK_SIGN_KEY"):
+        # JSON 输出不含签名块，签名要看文本 adbdump 的 "# sig v.. h.." 行
+        text_dump = subprocess.run([apk_bin, "adbdump", str(path)],
+                                   capture_output=True, text=True)
+        if "# sig v" in text_dump.stdout:
+            ok("已签名")
+        else:
+            fail("配置了 APK_SIGN_KEY 但包里没有签名块")
+
     if not (dump.get("scripts") or {}):
         fail("没有 scripts（至少要 post-install）")
     elif "post-install" in dump["scripts"]:
@@ -193,6 +202,14 @@ def check_apk(apk_bin: str, path: Path):
             init_cmd.append("--usermode")
         init_cmd.append(str(stub))
         add_cmd = [apk_bin, "--no-scripts"] + root_opts + ["add", "--allow-untrusted", str(path)]
+        pub = os.environ.get("APK_PUBKEY", "").strip()
+        if pub and os.path.exists(pub):
+            (root / "etc/apk/keys").mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(pub, str(root / "etc/apk/keys" / os.path.basename(pub)))
+            # 公钥就位后不放 --allow-untrusted，验证签名真的被信任
+            add_cmd = [apk_bin, "--no-scripts"] + root_opts + ["add", str(path)]
+            ok("按信任公钥安装（不带 --allow-untrusted）")
+
         usermode = hasattr(os, "geteuid") and os.geteuid() != 0
         for cmd in (init_cmd, add_cmd):
             r = subprocess.run(cmd, capture_output=True, text=True)

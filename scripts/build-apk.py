@@ -189,6 +189,20 @@ exit 0
 """
 
 
+def sign_pkg(apk: str, path: Path) -> None:
+    """有 APK_SIGN_KEY 就签名；签名后 apk add 不再需要 --allow-untrusted（前提是公钥已放进 /etc/apk/keys）。"""
+    key = os.environ.get("APK_SIGN_KEY", "").strip()
+    if not key:
+        return
+    if not os.path.exists(key):
+        sys.exit("APK_SIGN_KEY 指向的文件不存在：%s" % key)
+    print(">> 签名 %s" % path.name)
+    subprocess.run(
+        [apk, "--allow-untrusted", "adbsign", "--sign-key", key, "--reset-signatures", str(path)],
+        check=True,
+    )
+
+
 def run_mkpkg(apk: str, out: Path, info: list, scripts: list, files: Path) -> None:
     cmd = [apk, "mkpkg"]
     for item in info:
@@ -253,6 +267,7 @@ def build_main(arch: str, binary: Path, out_dir: Path) -> Path:
             ],
             files=staging,
         )
+        sign_pkg(find_apk(), out)
         return out
     finally:
         shutil.rmtree(str(staging), ignore_errors=True)
@@ -299,6 +314,7 @@ def build_luci(out_dir: Path) -> Path:
             scripts=["post-install:%s" % (scripts_dir / "post-install")],
             files=staging,
         )
+        sign_pkg(find_apk(), out)
         return out
     finally:
         shutil.rmtree(str(staging), ignore_errors=True)

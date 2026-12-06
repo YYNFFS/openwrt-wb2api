@@ -237,11 +237,21 @@ def main():
         downgrade = True
         print("== 目标 %s 低于已装 %s，安装时带 --force-downgrade" % (target_ver, installed))
 
+    trust = "--allow-untrusted"
+    if pkg == "apk":
+        pub = DIST / "apk-key.pub"
+        if pub.exists():
+            with c.open_sftp() as sfo:
+                sfo.put(str(pub), "/tmp/apk-key.pub")
+            run(c, "mkdir -p /etc/apk/keys && cp /tmp/apk-key.pub /etc/apk/keys/ && "
+                   "echo installed-$(ls /etc/apk/keys | tail -1)")
+            trust = ""
+
     failed = []
     for path in remote:
         if pkg == "apk":
             # apk 没签名（自签密钥不进 Release），本地文件走 --allow-untrusted
-            cmd = "apk add --allow-untrusted %s 2>&1" % path
+            cmd = "apk add %s %s 2>&1" % (trust, path)
             print("\n== apk add %s" % path)
         else:
             cmd = "opkg install %s%s 2>&1" % ("--force-downgrade " if downgrade else "", path)

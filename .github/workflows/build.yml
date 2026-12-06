@@ -73,6 +73,21 @@ jobs:
           echo "版本 $VERSION / ${TARGET_PKG:-apk} / ${TARGET_ARCH:-aarch64_cortex-a53} / ${TARGET_RELEASE:-}"
           go version
 
+      - name: 准备 apk 签名密钥
+        if: steps.ver.outputs.pkg == 'apk'
+        env:
+          KEY_B64: ${{ secrets.APK_SIGN_KEY }}
+        run: |
+          set -e
+          if [ -n "$KEY_B64" ]; then
+            mkdir -p .toolchain
+            echo "$KEY_B64" | base64 -d > .toolchain/apk-sign.pem
+            chmod 600 .toolchain/apk-sign.pem
+            echo "已导入签名密钥（$(openssl rsa -in .toolchain/apk-sign.pem -noout -text 2>/dev/null | head -1)）"
+          else
+            echo "没有 APK_SIGN_KEY secret，本次出未签名包"
+          fi
+
       - name: 装 apk-tools（apk 格式需要）
         if: steps.ver.outputs.pkg == 'apk'
         run: |
@@ -145,6 +160,16 @@ jobs:
             echo '```'
             echo
             echo "- 出厂监听 \`0.0.0.0:7863\`，面板 \`http://<路由器IP>:7863/panel/\`"
+            if [ -f dist/apk-key.pub ]; then
+              echo
+              echo "## 签名公钥"
+              echo
+              echo "包已签名。首次安装前把公钥放到路由器上，之后 \`apk add\` 不用再带 \`--allow-untrusted\`："
+              echo
+              echo '\`\`\`sh'
+              echo "mkdir -p /etc/apk/keys && cp apk-key.pub /etc/apk/keys/"
+              echo '\`\`\`'
+            fi
             echo "- API Key 首次启动自动生成：\`grep api_key /etc/workbuddy2api/config.json\`"
             echo "- 换设备 / 换基线：改 \`scripts/target.env\` 后重跑本工作流"
             echo
@@ -179,7 +204,7 @@ jobs:
           PKG="${{ steps.ver.outputs.pkg }}"
           # 只上传真实存在的文件：glob 不匹配时不能把字面量传给 gh
           shopt -s nullglob
-          FILES=(dist/*.apk dist/*.ipk dist/SHA256SUMS.txt)
+          FILES=(dist/*.apk dist/*.ipk dist/SHA256SUMS.txt dist/apk-key.pub)
           [ ${#FILES[@]} -gt 0 ] || { echo "dist 里没有可发布的文件"; exit 1; }
           echo "将发布：${FILES[*]}"
           if gh release view "$TAG" >/dev/null 2>&1; then
