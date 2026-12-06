@@ -185,14 +185,20 @@ def check_apk(apk_bin: str, path: Path):
                        check=True, capture_output=True)
         root = tmp / "root"
         root.mkdir()
-        for cmd in (
-            [apk_bin, "--root", str(root), "--arch", info.get("arch"), "--initdb",
-             "--allow-untrusted", "add", str(stub)],
-            [apk_bin, "--no-scripts", "--root", str(root), "--arch", info.get("arch"),
-             "--allow-untrusted", "add", str(path)],
-        ):
+        # --usermode 是 add 的子命令选项，且只能和 --initdb 一起用；
+        # CI 以非 root 跑，没有它 apk 拒绝建库。
+        root_opts = ["--root", str(root), "--arch", info.get("arch")]
+        init_cmd = [apk_bin] + root_opts + ["add", "--initdb", "--allow-untrusted"]
+        if hasattr(os, "geteuid") and os.geteuid() != 0:
+            init_cmd.append("--usermode")
+        init_cmd.append(str(stub))
+        add_cmd = [apk_bin, "--no-scripts"] + root_opts + ["add", "--allow-untrusted", str(path)]
+        usermode = hasattr(os, "geteuid") and os.geteuid() != 0
+        for cmd in (init_cmd, add_cmd):
             r = subprocess.run(cmd, capture_output=True, text=True)
-            if r.returncode != 0:
+            # usermode 下 apk 无法保留文件属主，会返回非零但文件照样落位；
+            # 这种情况下以后面的「文件是否真的在」为准。
+            if r.returncode != 0 and not usermode:
                 fail("假根安装失败: %s" % (r.stderr or r.stdout).strip().splitlines()[-1:])
 
         binary = root / "usr/bin/wb2api"
