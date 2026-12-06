@@ -9,10 +9,10 @@
 二进制 `CGO_ENABLED=0` 静态编译，不依赖 libc 版本，也不需要 python / bash / redis。
 
 <!-- upstream-version:start -->
-> 本版对应上游提交 [`874c25c`](https://github.com/misakano7545/workbuddy2api-panel/commit/874c25c809c533ecd27b00ed5ba406346f56042c)（2026-12-05）：
-> feat(models): 裸名域偏好 models.bare_realm 三档 cn/global/auto，默认零变化
+> 本版对应上游提交 [`7dc9491`](https://github.com/misakano7545/workbuddy2api-panel/commit/7dc9491cfbddd1e3e3c8cfbfadad7bebf2e5c70a)（2026-12-06）：
+> feat(autobot): 分析时把上游 issues / PR 也当材料，不只读代码
 >
-> 包版本 `1.15.0+git20261205.874c25c`；只构建 **Cudy TR3000 v1（MT7981）+ ImmortalWrt 24.10-SNAPSHOT**。
+> 包版本 `1.15.0+git20261206.7dc9491`；只构建 **Cudy TR3000 v1（MT7981）+ ImmortalWrt 24.10-SNAPSHOT**。
 <!-- upstream-version:end -->
 
 > 打包层曾在 **Cudy TR3000 v1（MT7981）+ ImmortalWrt 24.10-SNAPSHOT** 实机安装验证；

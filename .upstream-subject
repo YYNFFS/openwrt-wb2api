@@ -1,1 +1,1 @@
-feat(models): 裸名域偏好 models.bare_realm 三档 cn/global/auto，默认零变化
+feat(autobot): 分析时把上游 issues / PR 也当材料，不只读代码
