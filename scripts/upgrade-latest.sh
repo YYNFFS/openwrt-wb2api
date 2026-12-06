@@ -1,6 +1,7 @@
 #!/bin/sh
 #
-# 在 OpenWrt 路由器上直接跑：从 GitHub Releases 拉最新版并安装。
+# 在 OpenWrt / ImmortalWrt 路由器上直接跑：从 GitHub Releases 拉最新版并安装。
+# 自动识别包管理器：apk（25.12+）走 apk add，opkg（24.10 及更早）走 opkg install。
 #
 # 用法（路由器上）：
 #   sh /tmp/upgrade-latest.sh            # 检查并升级到最新
@@ -11,7 +12,7 @@
 #   REPO=YYNFFS/openwrt-wb2api          仓库
 #   ASSET_HOST=https://github.com       Releases 资源下载域名（换了 CDN/镜像时用）
 #
-# 依赖：curl、opkg、sha256sum（busybox 自带）、awk/sed
+# 依赖：curl、sha256sum（busybox 自带）、awk/sed
 set -e
 
 REPO=${REPO:-YYNFFS/openwrt-wb2api}
@@ -24,7 +25,7 @@ for a in "$@"; do
 	--check) CHECK=1 ;;
 	--force) FORCE=1 ;;
 	-h | --help)
-		sed -n '2,16p' "$0"
+		sed -n '2,18p' "$0"
 		exit 0
 		;;
 	*)
@@ -44,22 +45,36 @@ ARCH=${DISTRIB_ARCH:-}
 REL=${DISTRIB_RELEASE:-0.0}
 [ -n "$ARCH" ] || die "读不到 DISTRIB_ARCH"
 
+if command -v apk >/dev/null 2>&1; then
+	PKG=apk
+else
+	PKG=ipk
+fi
+
 MAJ=$(echo "$REL" | sed 's/[^0-9].*//')
 MIN=$(echo "$REL" | cut -d. -f2 | sed 's/[^0-9].*//')
 MAJ=${MAJ:-0}
 MIN=${MIN:-0}
 SUF=""
-if [ "$MAJ" -lt 24 ] || { [ "$MAJ" -eq 24 ] && [ "$MIN" -lt 10 ]; }; then
+if [ "$PKG" = "ipk" ] && { [ "$MAJ" -lt 24 ] || { [ "$MAJ" -eq 24 ] && [ "$MIN" -lt 10 ]; }; }; then
 	SUF="-legacy"
 fi
 
-say "系统 $DISTRIB_ID $REL ($ARCH)，容器格式 $([ -n "$SUF" ] && echo 'ar（22.03/23.05）' || echo 'tar.gz（24.10+）')"
+say "系统 $DISTRIB_ID $REL ($ARCH)，包管理器 $PKG"
 
-INSTALLED=$(opkg list-installed 2>/dev/null | awk '$1=="workbuddy2api"{print $3}')
-LUCI_INSTALLED=$(opkg list-installed 2>/dev/null | awk '$1=="luci-app-workbuddy2api"{print $3}')
-# opkg 版本形如 <上游版本>-1，比较时去掉 -<release>
-INSTALLED_VER=$(echo "$INSTALLED" | sed 's/-[0-9]*$//')
-LUCI_VER=$(echo "$LUCI_INSTALLED" | sed 's/-[0-9]*$//')
+# ---------- 已装版本 ----------
+if [ "$PKG" = "apk" ]; then
+	INSTALLED=$(apk info -v workbuddy2api 2>/dev/null | head -1)
+	LUCI_INSTALLED=$(apk info -v luci-app-workbuddy2api 2>/dev/null | head -1)
+	INSTALLED_VER=${INSTALLED#workbuddy2api-}
+	LUCI_VER=${LUCI_INSTALLED#luci-app-workbuddy2api-}
+else
+	INSTALLED=$(opkg list-installed 2>/dev/null | awk '$1=="workbuddy2api"{print $3}')
+	LUCI_INSTALLED=$(opkg list-installed 2>/dev/null | awk '$1=="luci-app-workbuddy2api"{print $3}')
+	# opkg 版本形如 <上游版本>-1，比较时去掉 -<release>
+	INSTALLED_VER=$(echo "$INSTALLED" | sed 's/-[0-9]*$//')
+	LUCI_VER=$(echo "$LUCI_INSTALLED" | sed 's/-[0-9]*$//')
+fi
 say "已装：workbuddy2api=${INSTALLED:-未装}  luci=${LUCI_INSTALLED:-未装}"
 
 # ---------- 查最新版本 ----------
@@ -73,13 +88,27 @@ fi
 VER=${TAG#v}
 say "最新：$VER"
 
-if [ "$INSTALLED_VER" = "$VER" ] && [ "$LUCI_VER" = "$VER" ] && [ "$FORCE" != 1 ]; then
+if [ "$FORCE" != 1 ] && [ -n "$INSTALLED_VER" ] && [ "$INSTALLED_VER" = "$VER" ] && [ "$LUCI_VER" = "$VER" ]; then
 	say "已是最新，无需升级"
 	exit 0
 fi
 
-MAIN="workbuddy2api_${VER}-1_${ARCH}${SUF}.ipk"
-LUCI="luci-app-workbuddy2api_${VER}-1_all${SUF}.ipk"
+# ---------- 资产文件名 ----------
+if [ "$PKG" = "apk" ]; then
+	# apk 包名里的版本是 apk 语法（1.15.0_git20261202~9d1d019-r1），与 tag 不同，
+	# 优先从 Release 资产列表取真实名字；API 被限流时按同一规则换算兜底。
+	ASSETS=$(curl -fsSL "https://api.github.com/repos/$REPO/releases/tags/$TAG" 2>/dev/null || true)
+	MAIN=$(echo "$ASSETS" | grep -oE '"name": *"workbuddy2api-[^"]*\.apk"' | head -1 | sed 's/.*"name": *"//;s/"$//')
+	LUCI=$(echo "$ASSETS" | grep -oE '"name": *"luci-app-workbuddy2api-[^"]*\.apk"' | head -1 | sed 's/.*"name": *"//;s/"$//')
+	if [ -z "$MAIN" ] || [ -z "$LUCI" ]; then
+		APKVER=$(echo "$VER" | sed -r 's/^([0-9][0-9.]*)\+git([0-9]{8})\.([0-9a-f]{7,40})$/\1_git\2~\3-r1/')
+		MAIN="workbuddy2api-${APKVER}.apk"
+		LUCI="luci-app-workbuddy2api-${APKVER}.apk"
+	fi
+else
+	MAIN="workbuddy2api_${VER}-1_${ARCH}${SUF}.ipk"
+	LUCI="luci-app-workbuddy2api_${VER}-1_all${SUF}.ipk"
+fi
 say "将安装：$MAIN"
 say "        $LUCI"
 
@@ -89,35 +118,47 @@ if [ "$CHECK" = 1 ]; then
 fi
 
 # ---------- 下载 ----------
-cd /tmp
+mkdir -p /tmp/wb2api-update
+cd /tmp/wb2api-update
 for f in "$MAIN" "$LUCI" SHA256SUMS.txt; do
 	say "下载 $f"
-	curl -fsSL -o "/tmp/$f" "$ASSET_HOST/$REPO/releases/download/$TAG/$f" || die "下载失败：$f"
+	curl -fsSL -o "$f" "$ASSET_HOST/$REPO/releases/download/$TAG/$f" || die "下载失败：$f"
 done
 
 say "校验 SHA256"
 for f in "$MAIN" "$LUCI"; do
-	want=$(awk -v n="$f" '$2==n{print $1}' /tmp/SHA256SUMS.txt)
+	want=$(awk -v n="$f" '$2==n{print $1}' SHA256SUMS.txt)
 	[ -n "$want" ] || die "SHA256SUMS.txt 里没有 $f"
-	got=$(sha256sum "/tmp/$f" | awk '{print $1}')
+	got=$(sha256sum "$f" | awk '{print $1}')
 	[ "$want" = "$got" ] || die "$f 校验不符：期望 $want 实得 $got"
 	echo "   ok  $f"
 done
 
 # ---------- 安装 ----------
-say "安装主程序"
-opkg install "/tmp/$MAIN" 2>&1 | tail -4
-if [ -z "$LUCI_INSTALLED" ]; then
-	say "安装 LuCI 界面"
-	opkg install "/tmp/$LUCI" 2>&1 | tail -4
-elif [ "$LUCI_VER" != "$VER" ]; then
-	say "升级 LuCI 界面"
-	opkg install "/tmp/$LUCI" 2>&1 | tail -4
+if [ "$PKG" = "apk" ]; then
+	say "安装主程序（apk add --allow-untrusted）"
+	apk add --allow-untrusted "/tmp/wb2api-update/$MAIN" 2>&1 | tail -6
+	if [ -z "$LUCI_INSTALLED" ] || [ "$LUCI_VER" != "$(apk info -v luci-app-workbuddy2api 2>/dev/null | head -1 | sed 's/^luci-app-workbuddy2api-//')" ]; then
+		say "安装 LuCI 界面"
+		apk add --allow-untrusted "/tmp/wb2api-update/$LUCI" 2>&1 | tail -4
+	else
+		say "LuCI 界面已是最新，跳过"
+	fi
 else
-	say "LuCI 界面已是 $VER，跳过"
+	say "安装主程序"
+	opkg install "/tmp/wb2api-update/$MAIN" 2>&1 | tail -4
+	if [ -z "$LUCI_INSTALLED" ]; then
+		say "安装 LuCI 界面"
+		opkg install "/tmp/wb2api-update/$LUCI" 2>&1 | tail -4
+	elif [ "$LUCI_VER" != "$VER" ]; then
+		say "升级 LuCI 界面"
+		opkg install "/tmp/wb2api-update/$LUCI" 2>&1 | tail -4
+	else
+		say "LuCI 界面已是 $VER，跳过"
+	fi
 fi
 
-rm -f "/tmp/$MAIN" "/tmp/$LUCI" /tmp/SHA256SUMS.txt
+rm -rf /tmp/wb2api-update
 
 # ---------- 验证 ----------
 say "重启服务"
@@ -130,5 +171,9 @@ P=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:7863/panel/)
 say "healthz=$H panel=$P"
 [ "$H" = "200" ] && [ "$P" = "200" ] || die "升级完成但服务没起来，看 logread -e workbuddy2api"
 
-say "当前版本：$(opkg list-installed 2>/dev/null | awk '$1=="workbuddy2api"{print $3}')"
+if [ "$PKG" = "apk" ]; then
+	say "当前版本：$(apk info -v workbuddy2api 2>/dev/null | head -1)"
+else
+	say "当前版本：$(opkg list-installed 2>/dev/null | awk '$1=="workbuddy2api"{print $3}')"
+fi
 say "完成"

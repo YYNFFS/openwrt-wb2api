@@ -24,7 +24,9 @@ func parseVersion(tag string) (parsedVersion, bool) {
 }
 
 // semverPattern 本仓库的打包标签：<上游版本>+git<YYYYMMDD>.<短sha>。
-var semverPattern = regexp.MustCompile(`^([0-9]{1,4})\.([0-9]{1,4})\.([0-9]{1,4})\+git([0-9]{8})\.([0-9a-fA-F]{7,40})$`)
+// 两种形式都认：ipk 时代的 1.15.0+git20261202.9d1d019，
+// 和 apk 时代的 1.15.0_git20261202~9d1d019（apk 版本语法不允许 "+" 与后缀里的点）。
+var semverPattern = regexp.MustCompile(`^([0-9]{1,4})\.([0-9]{1,4})\.([0-9]{1,4})(?:\+git([0-9]{8})\.([0-9a-fA-F]{7,40})|_git([0-9]{8})~([0-9a-fA-F]{7,40}))$`)
 
 // parseSemverVersion 本仓库方案。序号布局：主*1e17 + 次*1e14 + 修订*1e11 +
 // 提交日期*1e3 + sha 首字节，保证「基础版本优先、同版本按提交日期、同日按 sha」
@@ -46,19 +48,24 @@ func parseSemverVersion(text string) (parsedVersion, bool) {
 	if err != nil {
 		return parsedVersion{}, false
 	}
-	date, err := strconv.ParseInt(m[4], 10, 64)
+	// m[4]/m[5] = +git<日期>.<sha>；m[6]/m[7] = _git<日期>~<sha>
+	dateText, shaText := m[4], m[5]
+	if dateText == "" {
+		dateText, shaText = m[6], m[7]
+	}
+	date, err := strconv.ParseInt(dateText, 10, 64)
 	if err != nil {
 		return parsedVersion{}, false
 	}
 	// 日期必须是真的日期，20261332 这种要当非法。
-	if len(m[4]) != 8 {
+	if len(dateText) != 8 {
 		return parsedVersion{}, false
 	}
 	year, month, day := date/10000, (date/100)%100, date%100
 	if year < 2000 || year > 9999 || month < 1 || month > 12 || day < 1 || day > 31 {
 		return parsedVersion{}, false
 	}
-	shaByte, err := strconv.ParseUint(m[5][:2], 16, 8)
+	shaByte, err := strconv.ParseUint(shaText[:2], 16, 8)
 	if err != nil {
 		return parsedVersion{}, false
 	}

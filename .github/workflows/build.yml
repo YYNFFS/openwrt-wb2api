@@ -1,15 +1,16 @@
 #
-# 编译 + 打包 + 发布 ipk
+# 编译 + 打包 + 发布软件包（apk / ipk 按 scripts/target.env 自动切换）
 #
 # 触发：
 #   - push 到 main 且改动了 package/ 或 scripts/（sync-upstream 自动提交后会连带触发）
 #   - 手动 workflow_dispatch
 #   - 每周一 05:00 UTC 重建一次，防止 Release 资产丢失或过期
 #
-# 目标平台来自 scripts/target.env（默认 Cudy TR3000 v1 / MT7981 + ImmortalWrt 24.10）：
-#   产出 1 个静态二进制（linux/arm64）→ 1 个架构（aarch64_cortex-a53）的 tgz ipk
-#   + LuCI 界面包 = 2 个 ipk，全部作为 Release 资产发布。
-# 换路由器只改 scripts/target.env，工作流不用动。
+# 目标平台来自 scripts/target.env（默认 Cudy TR3000 v1 (ubootmod) +
+# ImmortalWrt 25.12-SNAPSHOT，aarch64_cortex-a53 + linux/arm64 + apk）：
+#   产出 1 个静态二进制 → 1 个架构的主程序包 + LuCI 界面包 = 2 个包。
+#   TARGET_PKG=ipk 时改出 ipk（24.10 及更早），其余流程一致。
+# 换路由器 / 换固件基线只改 scripts/target.env，工作流不用动。
 #
 name: build-ipk
 
@@ -53,44 +54,59 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: 读版本
+      - name: 读目标与版本
         id: ver
         run: |
           set -e
+          . scripts/target.env
           VERSION=$(cat .upstream-version 2>/dev/null || sed -n 's/^PKG_VERSION:=\([0-9][0-9.]*\).*/\1/p' package/workbuddy2api/Makefile | head -1)
           [ -n "$VERSION" ] || VERSION=0.0.0
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
-          echo "版本 $VERSION"
+          {
+            echo "version=$VERSION"
+            echo "tag=v$VERSION"
+            echo "pkg=${TARGET_PKG:-apk}"
+            echo "arch=${TARGET_ARCH:-aarch64_cortex-a53}"
+            echo "goarch=${TARGET_GOARCH:-arm64}"
+            echo "release=${TARGET_RELEASE:-}"
+            echo "device=${TARGET_DEVICE:-}"
+          } >> "$GITHUB_OUTPUT"
+          echo "版本 $VERSION / ${TARGET_PKG:-apk} / ${TARGET_ARCH:-aarch64_cortex-a53} / ${TARGET_RELEASE:-}"
           go version
 
-      - name: 交叉编译 + 打 ipk
-        env:
-          PKG_VERSION: ${{ steps.ver.outputs.version }}
-        run: bash scripts/build-all.sh
-
-      - name: 校验 ipk
-        env:
-          PKG_VERSION: ${{ steps.ver.outputs.version }}
+      - name: 装 apk-tools（apk 格式需要）
+        if: steps.ver.outputs.pkg == 'apk'
         run: |
           set -e
-          ls dist/
-          # 只发目标架构：主程序 + LuCI 两个包，多了说明有旧产物没清干净
-          test "$(ls dist/*.ipk | wc -l)" -eq 2 || { echo "dist 里不是 2 个包（主程序 + LuCI）"; exit 1; }
-          python3 scripts/verify-ipk.py dist/*.ipk
+          bash scripts/fetch-apk-tools.sh .toolchain
+
+      - name: 交叉编译 + 打包
+        env:
+          PKG_VERSION: ${{ steps.ver.outputs.version }}
+          APK_BIN: ${{ github.workspace }}/.toolchain/apk.static
+        run: bash scripts/build-all.sh
+
+      - name: 校验软件包
+        env:
+          PKG_VERSION: ${{ steps.ver.outputs.version }}
+          APK_BIN: ${{ github.workspace }}/.toolchain/apk.static
+        run: bash scripts/verify-dist.sh
 
       - name: 生成 SHA256SUMS
         run: |
           set -e
           cd dist
-          sha256sum *.ipk > SHA256SUMS.txt
+          PATT='*.apk'
+          [ "${{ steps.ver.outputs.pkg }}" = "ipk" ] && PATT='*.ipk'
+          # shellcheck disable=SC2086
+          sha256sum $PATT > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: 上传构建产物
         uses: actions/upload-artifact@v4
         with:
-          name: ipk-${{ steps.ver.outputs.version }}
+          name: pkg-${{ steps.ver.outputs.pkg }}-${{ steps.ver.outputs.version }}
           path: |
+            dist/*.apk
             dist/*.ipk
             dist/SHA256SUMS.txt
             prebuilt/wb2api-linux-*
@@ -99,9 +115,15 @@ jobs:
       - name: 写发布说明
         run: |
           set -e
+          . scripts/target.env
+          PKG="${TARGET_PKG:-apk}"
+          ARCH="${TARGET_ARCH:-aarch64_cortex-a53}"
+          VER="${{ steps.ver.outputs.version }}"
           {
-            echo "包版本：\`${{ steps.ver.outputs.version }}\`"
+            echo "包版本：\`$VER\`"
             echo
+            echo "- 目标设备：${TARGET_DEVICE:-$ARCH}"
+            echo "- 固件基线：${TARGET_RELEASE:-26.12 / apk}"
             echo "- 上游仓库：https://github.com/misakano7545/workbuddy2api-panel"
             echo "- 上游提交：\`$(cat .upstream-commit)\`（$(cat .upstream-date)）"
             echo "- 上游摘要：$(cat .upstream-subject)"
@@ -109,31 +131,40 @@ jobs:
             echo "## 安装"
             echo
             echo '```sh'
-            echo "# 本仓库只构建 aarch64_cortex-a53（Cudy TR3000 v1 / MT7981，OpenWrt 24.10+ tgz 容器）"
-            echo "opkg install workbuddy2api_${{ steps.ver.outputs.version }}-1_aarch64_cortex-a53.ipk"
-            echo "opkg install luci-app-workbuddy2api_${{ steps.ver.outputs.version }}-1_all.ipk"
+            if [ "$PKG" = "apk" ]; then
+              # apk 包名里的版本是 apk 语法（_git…~sha-rN），直接从 dist 取真实文件名
+              MAIN=$(basename "$(ls dist/workbuddy2api-*.apk | head -1)")
+              LUCI=$(basename "$(ls dist/luci-app-workbuddy2api-*.apk | head -1)")
+              echo "# OpenWrt / ImmortalWrt 25.12+（apk-tools 3）；包未签名，需 --allow-untrusted"
+              echo "apk add --allow-untrusted /tmp/$MAIN"
+              echo "apk add --allow-untrusted /tmp/$LUCI"
+            else
+              echo "opkg install /tmp/workbuddy2api_$VER-1_${ARCH}.ipk"
+              echo "opkg install /tmp/luci-app-workbuddy2api_$VER-1_all.ipk"
+            fi
             echo '```'
             echo
-            echo "- 换设备（别的架构 / 22.03-23.05 的 ar 容器）：改 \`scripts/target.env\` 后重跑本工作流"
             echo "- 出厂监听 \`0.0.0.0:7863\`，面板 \`http://<路由器IP>:7863/panel/\`"
             echo "- API Key 首次启动自动生成：\`grep api_key /etc/workbuddy2api/config.json\`"
+            echo "- 换设备 / 换基线：改 \`scripts/target.env\` 后重跑本工作流"
             echo
             echo "## 资产"
             echo
-            echo "| 文件 | 架构 | 容器 |"
+            echo "| 文件 | 架构 | 格式 |"
             echo "| --- | --- | --- |"
-            for f in dist/*.ipk; do
+            for f in dist/*.apk dist/*.ipk; do
+              [ -f "$f" ] || continue
               b=$(basename "$f")
               case "$b" in
-                *-legacy.ipk) c="ar (legacy)" ;;
-                *) c="tar.gz" ;;
+                *luci-app*) a="noarch" ;;
+                *-legacy.ipk) a="$ARCH" ;;
+                *) a="$ARCH" ;;
               esac
-              # 先切掉容器后缀再取架构段。文件名是 <包名>_<版本>-<rel>_<架构>，
-              # 包名与版本里都没有下划线，所以连去两段剩下的就是架构（架构本身带下划线，不能取最后一段）
-              a=${b%-legacy.ipk}
-              a=${a%.ipk}
-              a=${a#*_}
-              a=${a#*_}
+              case "$b" in
+                *-legacy.ipk) c="ipk (ar, legacy)" ;;
+                *.ipk) c="ipk (tar.gz)" ;;
+                *) c="apk (APKv3)" ;;
+              esac
               echo "| \`$b\` | $a | $c |"
             done
           } > RELEASE_NOTES.md
@@ -146,11 +177,11 @@ jobs:
           set -e
           TAG="${{ steps.ver.outputs.tag }}"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/*.ipk dist/SHA256SUMS.txt --clobber
+            gh release upload "$TAG" dist/*.apk dist/*.ipk dist/SHA256SUMS.txt --clobber 2>/dev/null || true
             gh release edit "$TAG" --notes-file RELEASE_NOTES.md
             echo "已更新已有 Release $TAG"
           else
-            gh release create "$TAG" dist/*.ipk dist/SHA256SUMS.txt \
+            gh release create "$TAG" dist/*.apk dist/*.ipk dist/SHA256SUMS.txt \
               --title "workbuddy2api ${{ steps.ver.outputs.version }}" \
               --notes-file RELEASE_NOTES.md \
               --target main \
@@ -166,7 +197,9 @@ jobs:
             echo "| 项 | 值 |"
             echo "| --- | --- |"
             echo "| 版本 | \`${{ steps.ver.outputs.version }}\` |"
-            echo "| 包数 | $(ls dist/*.ipk | wc -l) |"
+            echo "| 格式 | ${{ steps.ver.outputs.pkg }} |"
+            echo "| 架构 | ${{ steps.ver.outputs.arch }} |"
+            echo "| 包数 | $(ls dist/*.apk dist/*.ipk 2>/dev/null | wc -l) |"
             echo "| dist 体积 | $(du -sh dist | cut -f1) |"
             echo "| Release | \`${{ steps.ver.outputs.tag }}\` |"
           } >> "$GITHUB_STEP_SUMMARY"

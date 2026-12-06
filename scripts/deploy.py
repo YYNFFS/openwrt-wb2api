@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""把 workbuddy2api 的 ipk 部署到 OpenWrt 路由器（SSH + SFTP + opkg）。
+"""把 workbuddy2api 的包部署到 OpenWrt 路由器（SSH + SFTP；apk / opkg 自动识别）。
 
 用法：
     python deploy.py --password XXX                     # 装 dist/ 里的包（全新安装 / 升级）
@@ -49,6 +49,14 @@ def ver_key(v):
         except ValueError:
             sha = 0
     return (nums[0], nums[1], nums[2], date, sha)
+
+
+def apk_version(v, release="1"):
+    """1.15.0+git20261202.9d1d019 -> 1.15.0_git20261202~9d1d019-r1（apk 版本语法）。"""
+    m = re.match(r"^([0-9][0-9.]*)\+git([0-9]{8})\.([0-9a-fA-F]{7,40})$", v or "")
+    if m:
+        return "%s_git%s~%s-r%s" % (m.group(1), m.group(2), m.group(3), release)
+    return v
 
 
 def run(c, cmd, timeout=180):
@@ -106,14 +114,31 @@ def container_suffix(release):
     return ""
 
 
-def fetch_release(ver, arch, suffix):
-    """下载最新 Release 的两个 ipk + SHA256SUMS 到临时目录，返回该目录。"""
+def fetch_release(ver, arch, suffix, pkg="ipk"):
+    """下载最新 Release 的两个包 + SHA256SUMS 到临时目录，返回该目录。
+
+    apk 的包名带 apk 版本语法（_git…~sha-rN），与 tag 不同，直接读 Release 资产列表；
+    ipk 的名字可由 tag 拼出来。
+    """
     tmp = Path(tempfile.mkdtemp(prefix="wb2api-rel-"))
-    names = [
-        "workbuddy2api_%s-1_%s%s.ipk" % (ver, arch, suffix),
-        "luci-app-workbuddy2api_%s-1_all%s.ipk" % (ver, suffix),
-        "SHA256SUMS.txt",
-    ]
+    if pkg == "apk":
+        data = json.loads(_get("https://api.github.com/repos/%s/releases/tags/v%s" % (REPO, ver)))
+        assets = [a["name"] for a in data.get("assets", []) if a["name"].endswith(".apk")]
+        main = [n for n in assets if n.startswith("workbuddy2api-")]
+        luci = [n for n in assets if n.startswith("luci-app-workbuddy2api-")]
+        if not main or not luci:
+            apkv = apk_version(ver)
+            names = ["workbuddy2api-%s.apk" % apkv,
+                     "luci-app-workbuddy2api-%s.apk" % apkv,
+                     "SHA256SUMS.txt"]
+        else:
+            names = [main[0], luci[0], "SHA256SUMS.txt"]
+    else:
+        names = [
+            "workbuddy2api_%s-1_%s%s.ipk" % (ver, arch, suffix),
+            "luci-app-workbuddy2api_%s-1_all%s.ipk" % (ver, suffix),
+            "SHA256SUMS.txt",
+        ]
     for n in names:
         url = "https://github.com/%s/releases/download/v%s/%s" % (REPO, ver, n)
         print("== download %s" % url)
@@ -142,17 +167,25 @@ def main():
     print("== connected %s" % args.host)
 
     code, o, _ = run(c, "grep -E 'DISTRIB_(ARCH|RELEASE)' /etc/openwrt_release; "
-                        "opkg list-installed 2>/dev/null | awk '$1==\"workbuddy2api\"{print \"INSTALLED=\"$3}'")
+                        "if command -v apk >/dev/null 2>&1; then echo PKG=apk; "
+                        "apk info -v workbuddy2api 2>/dev/null | head -1; "
+                        "else echo PKG=ipk; "
+                        "opkg list-installed 2>/dev/null | awk '$1==\"workbuddy2api\"{print $3}'; fi")
     arch = args.arch
     release = "24.10"
     installed = None
+    pkg = "ipk"
     for line in o.splitlines():
         if "DISTRIB_ARCH" in line:
             arch = arch or line.split("=")[1].strip().strip("'\"")
         elif "DISTRIB_RELEASE" in line:
             release = line.split("=")[1].strip().strip("'\"")
-        elif line.startswith("INSTALLED="):
-            installed = line.split("=", 1)[1].strip()
+        elif line.startswith("PKG="):
+            pkg = line.split("=", 1)[1].strip()
+        elif line.strip().startswith("workbuddy2api-"):
+            installed = line.strip()[len("workbuddy2api-"):]
+        elif line.strip() and not line.startswith("DISTRIB"):
+            installed = line.strip()
     if not arch:
         sys.exit("无法确定设备架构，请用 --arch 指定")
     print("== arch: %s   系统版本: %s" % (arch, release))
@@ -160,21 +193,29 @@ def main():
     global DIST
     if args.latest:
         ver = latest_tag()
-        print("== 最新 Release: %s（设备已装 %s）" % (ver, installed or "无"))
-        if installed == ver and not args.force:
+        print("== 最新 Release: %s（设备已装 %s，包管理器 %s）" % (ver, installed or "无", pkg))
+        same = (installed == apk_version(ver)) if pkg == "apk" else (installed == ver)
+        if same and not args.force:
             print("== 已是最新，退出（要重装加 --force）")
             c.close()
             return 0
-        DIST = fetch_release(ver, arch, container_suffix(release))
+        DIST = fetch_release(ver, arch, container_suffix(release), pkg=pkg)
 
-    main_ipk = pick("workbuddy2api_*_%s*.ipk" % arch)
-    luci_ipk = None if args.skip_luci else pick("luci-app-workbuddy2api_*_all*.ipk")
+    if pkg == "apk":
+        main_ipk = pick("workbuddy2api-*.apk")
+        luci_ipk = None if args.skip_luci else pick("luci-app-workbuddy2api-*.apk")
+    else:
+        main_ipk = pick("workbuddy2api_*_%s*.ipk" % arch)
+        luci_ipk = None if args.skip_luci else pick("luci-app-workbuddy2api_*_all*.ipk")
     print("== packages: %s%s" % (main_ipk.name, "" if not luci_ipk else ", " + luci_ipk.name))
 
     if args.reinstall:
         print("\n== remove old")
-        run(c, "opkg remove luci-app-workbuddy2api 2>&1 | tail -2")
-        run(c, "opkg remove workbuddy2api 2>&1 | tail -2")
+        if pkg == "apk":
+            run(c, "apk del luci-app-workbuddy2api workbuddy2api 2>&1 | tail -3")
+        else:
+            run(c, "opkg remove luci-app-workbuddy2api 2>&1 | tail -2")
+            run(c, "opkg remove workbuddy2api 2>&1 | tail -2")
         run(c, "rm -f /etc/workbuddy2api/config.default.json /etc/config/workbuddy2api; "
                "rm -f /etc/uci-defaults/90-workbuddy2api; echo cleaned")
 
@@ -191,14 +232,19 @@ def main():
     m = re.match(r"workbuddy2api_(?P<ver>.+)-(?P<rel>[0-9]+)_", main_ipk.name)
     target_ver = m.group("ver") if m else None
     downgrade = False
-    if installed and target_ver and ver_key(target_ver) < ver_key(installed.rsplit("-", 1)[0]):
+    if pkg == "ipk" and installed and target_ver and ver_key(target_ver) < ver_key(installed.rsplit("-", 1)[0]):
         downgrade = True
         print("== 目标 %s 低于已装 %s，安装时带 --force-downgrade" % (target_ver, installed))
 
     failed = []
     for path in remote:
-        cmd = "opkg install %s%s 2>&1" % ("--force-downgrade " if downgrade else "", path)
-        print("\n== opkg install %s" % path)
+        if pkg == "apk":
+            # apk 没签名（自签密钥不进 Release），本地文件走 --allow-untrusted
+            cmd = "apk add --allow-untrusted %s 2>&1" % path
+            print("\n== apk add %s" % path)
+        else:
+            cmd = "opkg install %s%s 2>&1" % ("--force-downgrade " if downgrade else "", path)
+            print("\n== opkg install %s" % path)
         code, o, e = run(c, cmd, timeout=240)
         print("[exit %d]" % code)
         if code != 0:
@@ -209,7 +255,10 @@ def main():
            "/etc/workbuddy2api/zoneinfo/Asia/Shanghai 2>&1")
 
     print("\n== installed version")
-    run(c, "opkg list-installed 2>/dev/null | grep -E 'workbuddy2api'")
+    if pkg == "apk":
+        run(c, "apk info -v workbuddy2api luci-app-workbuddy2api 2>/dev/null")
+    else:
+        run(c, "opkg list-installed 2>/dev/null | grep -E 'workbuddy2api'")
 
     print("\n== service")
     run(c, "/etc/init.d/workbuddy2api running && echo RUNNING || echo STOPPED")

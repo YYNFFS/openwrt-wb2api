@@ -14,7 +14,8 @@ import (
 // openwrtEnv OpenWrt / ImmortalWrt 设备信息，来自 /etc/openwrt_release。
 type openwrtEnv struct {
 	Arch    string // DISTRIB_ARCH，如 aarch64_cortex-a53
-	Release string // DISTRIB_RELEASE，如 24.10-SNAPSHOT
+	Release string // DISTRIB_RELEASE，如 25.12-SNAPSHOT
+	PkgMgr  string // "apk"（25.12+）或 "opkg"（24.10 及更早）
 }
 
 // updateDir 更新包落地目录。make_absolute 不依赖 /tmp 是 tmpfs：opkg 需要
@@ -51,8 +52,16 @@ func openwrtInfo() (openwrtEnv, bool) {
 	if env.Arch == "" {
 		return openwrtEnv{}, false
 	}
+	// 25.12 起包管理器换成 apk：有 /etc/apk 就是新体系，否则按 opkg 处理
+	env.PkgMgr = "opkg"
+	if st, err := os.Stat("/etc/apk"); err == nil && st.IsDir() {
+		env.PkgMgr = "apk"
+	}
 	return env, true
 }
+
+// apkMode 是否 apk 体系（APKv3 包 + apk 命令）。
+func (e openwrtEnv) apkMode() bool { return e.PkgMgr == "apk" }
 
 // legacyContainer OpenWrt 24.10 起 ipk 容器从 ar 改成 tar.gz，本仓库两种都发，
 // 老系统装 -legacy 那一份。
@@ -71,11 +80,46 @@ func (e openwrtEnv) suffix() string {
 	return ""
 }
 
+// apkVersion 把 Release 的版本串换成 apk 版本语法：
+//
+//	1.15.0+git20261202.9d1d019 -> 1.15.0_git20261202~9d1d019-r1
+//	1.15.0_git20261202~9d1d019  -> 1.15.0_git20261202~9d1d019-r1
+//
+// apk 的版本语法不允许 "+"，后缀后面也不能跟点；`_git<日期>~<sha>` 是唯一合法写法。
+func apkVersion(version string) string {
+	base := version
+	date, sha := "", ""
+	if plus := strings.Index(base, "+git"); plus >= 0 {
+		rest := base[plus+len("+git"):]
+		base = base[:plus]
+		if dot := strings.Index(rest, "."); dot > 0 {
+			date, sha = rest[:dot], rest[dot+1:]
+		}
+	} else if ug := strings.Index(base, "_git"); ug >= 0 {
+		rest := base[ug+len("_git"):]
+		base = base[:ug]
+		if tilde := strings.Index(rest, "~"); tilde > 0 {
+			date, sha = rest[:tilde], rest[tilde+1:]
+		}
+	}
+	if date == "" || sha == "" {
+		return strings.TrimSuffix(version, "-r1") + "-r1"
+	}
+	sha = strings.TrimSuffix(sha, "-r1")
+	return fmt.Sprintf("%s_git%s~%s-r1", base, date, sha)
+}
+
 func (e openwrtEnv) mainAssetName(version string) string {
+	if e.apkMode() {
+		return fmt.Sprintf("workbuddy2api-%s.apk", apkVersion(version))
+	}
 	return fmt.Sprintf("workbuddy2api_%s-1_%s%s.ipk", version, e.Arch, e.suffix())
 }
 
 func (e openwrtEnv) luciAssetName(version string) string {
+	if e.apkMode() {
+		return fmt.Sprintf("luci-app-workbuddy2api-%s.apk", apkVersion(version))
+	}
 	return fmt.Sprintf("luci-app-workbuddy2api_%s-1_all%s.ipk", version, e.suffix())
 }
 
@@ -126,8 +170,8 @@ func luciInstalled() bool {
 	return false
 }
 
-// installOpenWrt 在 OpenWrt 上安装新版本：下载 ipk → 校验 sha256 → 交给一个
-// 脱离当前进程的 sh 脚本执行 `opkg install` + 重启服务。
+// installOpenWrt 在 OpenWrt 上安装新版本：下载包（apk 或 ipk）→ 校验 sha256 →
+// 交给一个脱离当前进程的 sh 脚本执行 `apk add` / `opkg install` + 重启服务。
 //
 // 为什么要绕一层脚本：opkg 会把 /usr/bin/wb2api 换掉，而本进程正在跑那个文件；
 // 装完还要让 procd 重新拉起新二进制。让子进程 sleep 几秒后动手，父进程把 HTTP
@@ -162,11 +206,16 @@ func (m *Manager) installOpenWrt(ctx context.Context, r *release, version parsed
 	for i, p := range local {
 		quoted[i] = shellQuote(p)
 	}
+	installCmd := "opkg install " + strings.Join(quoted, " ")
+	if env.apkMode() {
+		// 本仓库的 apk 未签名（密钥不进 Release），本地文件必须 --allow-untrusted
+		installCmd = "apk add --allow-untrusted " + strings.Join(quoted, " ")
+	}
 	script := strings.Join([]string{
 		"#!/bin/sh",
-		"# 由 wb2api 面板更新器生成：opkg 覆盖安装后重启服务",
+		"# 由 wb2api 面板更新器生成：覆盖安装后重启服务（" + env.PkgMgr + "）",
 		"sleep 3",
-		"opkg install " + strings.Join(quoted, " "),
+		installCmd,
 		"rc=$?",
 		"if [ $rc -eq 0 ]; then /etc/init.d/workbuddy2api restart; fi",
 		"rm -f " + strings.Join(quoted, " ") + " " + selfUpdateScript,
@@ -179,7 +228,7 @@ func (m *Manager) installOpenWrt(ctx context.Context, r *release, version parsed
 		os.Remove(selfUpdateScript)
 		return fmt.Errorf("启动更新脚本: %w", err)
 	}
-	log.Printf("[updater] 已准备 %s，3 秒后 opkg 覆盖安装并重启服务", version.text)
+	log.Printf("[updater] 已准备 %s，3 秒后由 %s 覆盖安装并重启服务", version.text, env.PkgMgr)
 	m.mu.Lock()
 	m.status.LastError = ""
 	m.mu.Unlock()

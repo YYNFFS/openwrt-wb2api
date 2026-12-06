@@ -1,18 +1,22 @@
 #!/bin/sh
 #
-# 交叉编译目标路由器的 wb2api 二进制，并打成 ipk（Linux / macOS / CI 用）。
+# 交叉编译目标路由器的 wb2api 二进制，并打成对应格式的包（Linux / macOS / CI 用）。
 #
-# 只构建 scripts/target.env 里那一台设备：默认 Cudy TR3000 v1（MT7981）+
-# ImmortalWrt 24.10，即 aarch64_cortex-a53 + linux/arm64 + tgz 容器。
-# 不再全架构出货 —— 一次构建只有 1 个二进制、2 个 ipk。
+# 只构建 scripts/target.env 里那一台设备：默认 Cudy TR3000 v1 (ubootmod) +
+# ImmortalWrt 25.12-SNAPSHOT（aarch64_cortex-a53 + linux/arm64 + apk 格式）。
+# 一次构建只有 1 个二进制、2 个包（主程序 + LuCI）。
+#
+# 格式由 TARGET_PKG 决定：
+#   apk = OpenWrt 25.12+（apk-tools 3，ADB 容器）
+#   ipk = OpenWrt 24.10 及更早（opkg；tgz 容器 = 24.10+，ar = 22.03/23.05，用 TARGET_FORMAT 选）
 #
 # 版本号来源：$PKG_VERSION > 仓库根 .upstream-version > Makefile 里的 PKG_VERSION。
-# 输出：prebuilt/wb2api-linux-<goarch>（1 个）+ dist/（主程序 + LuCI，共 2 个 ipk）
+# 输出：prebuilt/wb2api-linux-<goarch>（1 个）+ dist/（2 个包）
 #
 # 用法：
-#   ./scripts/build-all.sh                 # 编目标架构并打两个 ipk
+#   ./scripts/build-all.sh                 # 按 target.env 构建
 #   ./scripts/build-all.sh --skip-pack     # 只编二进制
-#   TARGET_ARCH=x86_64 TARGET_GOARCH=amd64 ./scripts/build-all.sh   # 临时换目标
+#   TARGET_PKG=ipk ./scripts/build-all.sh  # 临时回到 ipk
 set -e
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -30,6 +34,7 @@ if [ -f "$ROOT/scripts/target.env" ]; then
 fi
 TARGET_ARCH="${TARGET_ARCH:-aarch64_cortex-a53}"
 TARGET_GOARCH="${TARGET_GOARCH:-arm64}"
+TARGET_PKG="${TARGET_PKG:-apk}"
 TARGET_FORMAT="${TARGET_FORMAT:-tgz}"
 
 if [ -z "${PKG_VERSION:-}" ]; then
@@ -42,10 +47,10 @@ fi
 [ -n "$PKG_VERSION" ] || { echo "拿不到版本号，用 PKG_VERSION= 指定" >&2; exit 1; }
 
 echo "== 版本 $PKG_VERSION"
-echo "== 目标 $TARGET_ARCH（linux/$TARGET_GOARCH，$TARGET_FORMAT 容器）"
+echo "== 目标 $TARGET_ARCH（linux/$TARGET_GOARCH，$TARGET_PKG 包）"
 echo "== go $(go version 2>/dev/null || echo '(未找到 go)')"
 
-# python 挑选：build-ipk.py 与 patches/apply.py 都只要标准库
+# python 挑选：打包脚本与 patches/apply.py 都只要标准库
 PY="${PYTHON:-}"
 if [ -z "$PY" ]; then
 	for c in python3 python; do
@@ -84,14 +89,28 @@ if [ "$SKIP_PACK" = "1" ]; then
 	exit 0
 fi
 
-# 清掉上一次的产物，避免旧架构的包混进 dist 被一起发布
-rm -f "$DIST"/workbuddy2api_*.ipk "$DIST"/luci-app-workbuddy2api_*.ipk "$DIST"/SHA256SUMS.txt
+# 清掉上一次的产物，避免旧架构 / 旧格式的包混进 dist 被一起发布
+rm -f "$DIST"/workbuddy2api_*.ipk "$DIST"/luci-app-workbuddy2api_*.ipk \
+	"$DIST"/workbuddy2api-*.apk "$DIST"/luci-app-workbuddy2api-*.apk "$DIST"/SHA256SUMS.txt
 
 BIN="$OUT/wb2api-linux-$TARGET_GOARCH"
-"$PY" scripts/build-ipk.py --arch "$TARGET_ARCH" --binary "$BIN" \
-	--format "$TARGET_FORMAT" --out "$DIST"
-"$PY" scripts/build-ipk.py --only luci \
-	--format "$TARGET_FORMAT" --out "$DIST"
+
+if [ "$TARGET_PKG" = "apk" ]; then
+	APK_BIN="${APK_BIN:-$ROOT/.toolchain/apk.static}"
+	if [ ! -x "$APK_BIN" ]; then
+		echo "== 没有 apk-tools，先下载"
+		bash scripts/fetch-apk-tools.sh "$ROOT/.toolchain"
+		APK_BIN="$ROOT/.toolchain/apk.static"
+	fi
+	export APK_BIN
+	"$PY" scripts/build-apk.py --arch "$TARGET_ARCH" --binary "$BIN" --out "$DIST"
+	"$PY" scripts/build-apk.py --only luci --out "$DIST"
+else
+	"$PY" scripts/build-ipk.py --arch "$TARGET_ARCH" --binary "$BIN" \
+		--format "$TARGET_FORMAT" --out "$DIST"
+	"$PY" scripts/build-ipk.py --only luci \
+		--format "$TARGET_FORMAT" --out "$DIST"
+fi
 
 echo
 echo "== dist"

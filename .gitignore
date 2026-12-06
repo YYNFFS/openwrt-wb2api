@@ -1,11 +1,13 @@
 # 构建产物（CI 产出，不进仓库）
 /dist/
 /prebuilt/
+/.toolchain/
 
 # 本地临时文件
 /tmp/
 *.exe
 *.ipk
+*.apk
 
 # Python
 __pycache__/

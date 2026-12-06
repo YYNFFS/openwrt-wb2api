@@ -110,9 +110,12 @@ VERSION="${BASE}+git${STAMP}.${SHORT}"
 echo "   基础版本 = $BASE"
 echo "   本次版本 = $VERSION"
 
-sed -i "s|^PKG_VERSION:=.*|PKG_VERSION:=${VERSION}|" "$MAIN_MK"
+# Makefile 里写 apk 版本语法（25.12 的 apk 不接受 "+"，SDK 编译要用这个）；
+# 预编译打包仍读 .upstream-version 的 "+git" 形式，打包脚本自己换算。
+APK_VERSION="${BASE}_git${STAMP}~${SHORT}"
+sed -i "s|^PKG_VERSION:=.*|PKG_VERSION:=${APK_VERSION}|" "$MAIN_MK"
 sed -i "s|^PKG_RELEASE:=.*|PKG_RELEASE:=1|" "$MAIN_MK"
-sed -i "s|^PKG_VERSION:=.*|PKG_VERSION:=${VERSION}|" "$LUCI_MK"
+sed -i "s|^PKG_VERSION:=.*|PKG_VERSION:=${APK_VERSION}|" "$LUCI_MK"
 sed -i "s|^PKG_RELEASE:=.*|PKG_RELEASE:=1|" "$LUCI_MK"
 
 printf '%s\n' "$SHA"   > .upstream-commit

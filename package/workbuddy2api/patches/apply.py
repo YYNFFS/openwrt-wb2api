@@ -40,6 +40,7 @@ NEW_FILES = [
     "internal/updater/openwrt.go",
     "internal/updater/version.go",
     "internal/updater/openwrt_patch_test.go",
+    "internal/updater/version_apk_test.go",
 ]
 
 UNIX_SHELL_HELPER = '''

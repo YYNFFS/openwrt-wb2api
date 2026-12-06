@@ -1,8 +1,11 @@
 <#
   交叉编译目标路由器的 wb2api 二进制，然后打成 ipk（Windows 版）。
 
-  只构建 scripts/target.env 里那一台设备（默认 Cudy TR3000 v1 / MT7981：
-  aarch64_cortex-a53 + linux/arm64 + tgz 容器），不再全架构出货。
+  只构建 scripts/target.env 里那一台设备（默认 Cudy TR3000 v1 (ubootmod) +
+  ImmortalWrt 25.12：aarch64_cortex-a53 + linux/arm64 + apk），不再全架构出货。
+
+  apk 格式需要 apk-tools 3 的二进制（本机没有就用 -ApkBin 指定，或先跑
+  scripts/fetch-apk-tools.sh；Windows 上建议用 WSL 里下好再传路径）。
 
   用法：
     powershell -ExecutionPolicy Bypass -File scripts\build-all.ps1
@@ -15,6 +18,7 @@ param(
 	[string]$GoRoot = $env:GOROOT,
 	[string]$Python = "python",
 	[string]$Version = "",
+	[string]$ApkBin = $env:APK_BIN,
 	[switch]$SkipPack
 )
 
@@ -26,7 +30,7 @@ $Out  = Join-Path $Root 'prebuilt'
 $Dist = Join-Path $Root 'dist'
 
 # 目标平台单一来源：scripts\target.env（环境变量优先）
-$cfg = @{ TARGET_ARCH = 'aarch64_cortex-a53'; TARGET_GOARCH = 'arm64'; TARGET_FORMAT = 'tgz' }
+$cfg = @{ TARGET_ARCH = 'aarch64_cortex-a53'; TARGET_GOARCH = 'arm64'; TARGET_PKG = 'apk'; TARGET_FORMAT = 'tgz' }
 $targetFile = Join-Path $Root 'scripts\target.env'
 if (Test-Path $targetFile) {
 	foreach ($line in Get-Content $targetFile -Encoding UTF8) {
@@ -35,12 +39,13 @@ if (Test-Path $targetFile) {
 		}
 	}
 }
-foreach ($k in @('TARGET_ARCH', 'TARGET_GOARCH', 'TARGET_FORMAT')) {
+foreach ($k in @('TARGET_ARCH', 'TARGET_GOARCH', 'TARGET_PKG', 'TARGET_FORMAT')) {
 	$envVal = [Environment]::GetEnvironmentVariable($k)
 	if ($envVal) { $cfg[$k] = $envVal }
 }
 $Arch    = $cfg['TARGET_ARCH']
 $GoArch  = $cfg['TARGET_GOARCH']
+$Pkg     = $cfg['TARGET_PKG']
 $Format  = $cfg['TARGET_FORMAT']
 
 if (-not $Version) {
@@ -56,7 +61,7 @@ if (-not $Version) {
 }
 if (-not $Version) { throw "拿不到版本号，用 -Version 指定" }
 Write-Host "== 版本 $Version"
-Write-Host "== 目标 $Arch（linux/$GoArch，$Format 容器）"
+Write-Host "== 目标 $Arch（linux/$GoArch，$Pkg 包）"
 
 if (-not $GoRoot -or -not (Test-Path (Join-Path $GoRoot 'bin\go.exe'))) {
 	$cmd = Get-Command go -ErrorAction SilentlyContinue
@@ -103,15 +108,27 @@ if ($SkipPack) {
 	return
 }
 
-# 清掉上一次的产物，避免旧架构的包混进 dist
-Get-ChildItem $Dist -Filter '*.ipk' -ErrorAction SilentlyContinue | Remove-Item -Force
+# 清掉上一次的产物，避免旧架构 / 旧格式的包混进 dist
+Get-ChildItem $Dist -Include '*.ipk','*.apk' -ErrorAction SilentlyContinue | Remove-Item -Force
 Remove-Item (Join-Path $Dist 'SHA256SUMS.txt') -ErrorAction SilentlyContinue
 
 $Bin = Join-Path $Out "wb2api-linux-$GoArch"
-& $Python (Join-Path $Root 'scripts\build-ipk.py') --arch $Arch --binary $Bin --format $Format --out $Dist
-if ($LASTEXITCODE -ne 0) { throw "build-ipk.py (main) failed" }
-& $Python (Join-Path $Root 'scripts\build-ipk.py') --only luci --format $Format --out $Dist
-if ($LASTEXITCODE -ne 0) { throw "build-ipk.py (luci) failed" }
+
+if ($Pkg -eq 'apk') {
+	if (-not $ApkBin -or -not (Test-Path $ApkBin)) {
+		throw "apk 格式需要 apk-tools 3：用 -ApkBin 指定 apk.static，或先跑 scripts/fetch-apk-tools.sh（WSL/Linux）"
+	}
+	$env:APK_BIN = $ApkBin
+	& $Python (Join-Path $Root 'scripts\build-apk.py') --arch $Arch --binary $Bin --out $Dist
+	if ($LASTEXITCODE -ne 0) { throw "build-apk.py (main) failed" }
+	& $Python (Join-Path $Root 'scripts\build-apk.py') --only luci --out $Dist
+	if ($LASTEXITCODE -ne 0) { throw "build-apk.py (luci) failed" }
+} else {
+	& $Python (Join-Path $Root 'scripts\build-ipk.py') --arch $Arch --binary $Bin --format $Format --out $Dist
+	if ($LASTEXITCODE -ne 0) { throw "build-ipk.py (main) failed" }
+	& $Python (Join-Path $Root 'scripts\build-ipk.py') --only luci --format $Format --out $Dist
+	if ($LASTEXITCODE -ne 0) { throw "build-ipk.py (luci) failed" }
+}
 
 Write-Host "`n== dist =="
 Get-ChildItem $Dist | Select-Object Name, Length
