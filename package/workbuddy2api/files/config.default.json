@@ -126,7 +126,8 @@
   "models": {
     "hidden": [],
     "allowed": [],
-    "bare_realm": ""
+    "bare_realm": "",
+    "merge_aliases_in_usage": false
   },
   "security": {
     "ip_blacklist": []
