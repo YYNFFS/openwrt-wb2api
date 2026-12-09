@@ -9,10 +9,10 @@
 二进制 `CGO_ENABLED=0` 静态编译，不依赖 libc 版本，也不需要 python / bash / redis。
 
 <!-- upstream-version:start -->
-> 本版对应上游提交 [`399ed3c`](https://github.com/misakano7545/workbuddy2api-panel/commit/399ed3c99504648ed7f1573e026ed7cb4c91164d)（2026-12-09）：
-> feat(autobot): 每片分析完就地落地开 PR，不再等全量汇总
+> 本版对应上游提交 [`7268546`](https://github.com/misakano7545/workbuddy2api-panel/commit/72685464bfa2b0de7cd24a6ec59cd05e480a23e4)（2026-12-09）：
+> fix(panel): 补回 --bh-1..7 定义，余额趋势不再六条曲线同色（#347）
 >
-> 包版本 `1.15.0+git20261209.399ed3c`；只构建 **Cudy TR3000 v1 (ubootmod) + ImmortalWrt 25.12-SNAPSHOT r38514**。
+> 包版本 `1.15.0+git20261209.7268546`；只构建 **Cudy TR3000 v1 (ubootmod) + ImmortalWrt 25.12-SNAPSHOT r38514**。
 <!-- upstream-version:end -->
 
 > 目标设备：**Cudy TR3000 v1 (ubootmod)**，**ImmortalWrt 25.12-SNAPSHOT r38514 / kernel 6.12.112**
