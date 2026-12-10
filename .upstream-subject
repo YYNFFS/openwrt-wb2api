@@ -1,1 +1,1 @@
-fix(panel): 补回 --bh-1..7 定义，余额趋势不再六条曲线同色（#347）
+fix(pool): 重登换了新凭证就撤掉 renew_dead；补 renew_dead_kind 区分死法（#370）
