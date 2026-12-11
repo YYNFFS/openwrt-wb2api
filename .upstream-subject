@@ -1,1 +1,1 @@
-fix(pool): 重登换了新凭证就撤掉 renew_dead；补 renew_dead_kind 区分死法（#370）
+merge PR #349: 没写备注的账号回落到服务端昵称，不再各页面各拼 uid8
