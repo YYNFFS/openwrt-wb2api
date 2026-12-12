@@ -1,1 +1,1 @@
-feat(upstream): 国际版指纹跟到 WorkBuddy AI 5.12.4（静态拆包）
+revert(agents): 撤回本轮智能体文本重构，树回到 442d19011
