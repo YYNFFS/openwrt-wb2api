@@ -1,1 +1,1 @@
-merge PR #349: 没写备注的账号回落到服务端昵称，不再各页面各拼 uid8
+feat(upstream): 国际版指纹跟到 WorkBuddy AI 5.12.4（静态拆包）

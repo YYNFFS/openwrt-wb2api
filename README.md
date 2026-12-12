@@ -9,10 +9,10 @@
 二进制 `CGO_ENABLED=0` 静态编译，不依赖 libc 版本，也不需要 python / bash / redis。
 
 <!-- upstream-version:start -->
-> 本版对应上游提交 [`0d040ef`](https://github.com/misakano7545/workbuddy2api-panel/commit/0d040ef7435293ae57ef4534bb7cc40afecaf1aa)（2026-12-11）：
-> merge PR #349: 没写备注的账号回落到服务端昵称，不再各页面各拼 uid8
+> 本版对应上游提交 [`04a6f26`](https://github.com/misakano7545/workbuddy2api-panel/commit/04a6f2672960b470161a42fbcebefab99f966c2c)（2026-12-12）：
+> feat(upstream): 国际版指纹跟到 WorkBuddy AI 5.12.4（静态拆包）
 >
-> 包版本 `1.15.0+git20261211.0d040ef`；只构建 **Cudy TR3000 v1 (ubootmod) + ImmortalWrt 25.12-SNAPSHOT r38514**。
+> 包版本 `1.15.0+git20261212.04a6f26`；只构建 **Cudy TR3000 v1 (ubootmod) + ImmortalWrt 25.12-SNAPSHOT r38514**。
 <!-- upstream-version:end -->
 
 > 目标设备：**Cudy TR3000 v1 (ubootmod)**，**ImmortalWrt 25.12-SNAPSHOT r38514 / kernel 6.12.112**
