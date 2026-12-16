@@ -93,6 +93,9 @@
       "deepseek-v4-flash": 600
     },
     "idle_timeout_seconds": 300,
+    "model_idle_timeout_seconds": {
+      "deepseek-v4.1-flash|high": 600
+    },
     "conn_pool_per_credential": true,
     "conn_pool_max_identities": 512,
     "conn_pool_idle_seconds": 300,
@@ -110,6 +113,9 @@
   "features": {
     "sanitize_blacklist_fingerprints": true,
     "sanitize_brand_scope": "identity",
+    "redact_enabled": false,
+    "redact_words": [],
+    "redact_allow": [],
     "login_bind_proxy": true,
     "proxy_exit_lookup": false,
     "embeddings_enabled": false,

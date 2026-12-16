@@ -9,10 +9,10 @@
 二进制 `CGO_ENABLED=0` 静态编译，不依赖 libc 版本，也不需要 python / bash / redis。
 
 <!-- upstream-version:start -->
-> 本版对应上游提交 [`6cc1616`](https://github.com/misakano7545/workbuddy2api-panel/commit/6cc16168de4afaaab86f192784c43e60a3dfe1ab)（2026-12-13）：
-> merge PR #380: 到期提醒单列禁用/暂停账号，不再计入合计
+> 本版对应上游提交 [`3cd9f52`](https://github.com/misakano7545/workbuddy2api-panel/commit/3cd9f52a632ccc90624b7d56d0d9146664c2fda9)（2026-12-16）：
+> feat(gateway): 吸收 hub 可借鉴改动（媒体保留线 / 出站字段清理 / 异常收尾 / 裸500 / 诊断头 / idle 覆盖）
 >
-> 包版本 `1.15.0+git20261213.6cc1616`；只构建 **Cudy TR3000 v1 (ubootmod) + ImmortalWrt 25.12-SNAPSHOT r38514**。
+> 包版本 `1.15.0+git20261216.3cd9f52`；只构建 **Cudy TR3000 v1 (ubootmod) + ImmortalWrt 25.12-SNAPSHOT r38514**。
 <!-- upstream-version:end -->
 
 > 目标设备：**Cudy TR3000 v1 (ubootmod)**，**ImmortalWrt 25.12-SNAPSHOT r38514 / kernel 6.12.112**
