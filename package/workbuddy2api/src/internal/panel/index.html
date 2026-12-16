@@ -1460,8 +1460,8 @@ details.box > summary.box-sum .note { color: var(--ink-3); font-size: 12px; }
         <div class="tbl-wrap">
         <table class="acc">
           <thead><tr>
-            <th class="sel"><input type="checkbox" id="accSelAll" aria-label="全选当前视图"></th>
             <th class="mark" aria-hidden="true"></th>
+            <th class="sel"><input type="checkbox" id="accSelAll" aria-label="全选当前视图"></th>
             <th>账号</th><th>状态</th><th>积分</th>
             <th>成功 / 失败</th><th>在途</th><th>用量</th><th>最近成功</th><th class="c-acts"></th>
           </tr></thead>
@@ -2497,6 +2497,14 @@ details.box > summary.box-sum .note { color: var(--ink-3); font-size: 12px; }
                 <option value="success">成功</option>
                 <option value="429">429 限流</option>
                 <option value="error">错误</option>
+              </select>
+            </div>
+            <div class="events-filter-group">
+              <label for="eventFilterEffort">推理</label>
+              <select id="eventFilterEffort">
+                <option value="">全部</option>
+                <option value="off">关闭思考</option>
+                <option value="on">开启思考</option>
               </select>
             </div>
             <span class="trange" id="reqRange"></span>
