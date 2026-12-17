@@ -1,1 +1,1 @@
-merge PR #361: 积分到期前 3 天主动提醒（复用告警 webhook，重启不重发）
+feat(features): 托管 web_search 加开关 hosted_web_search_enabled（issue #396）

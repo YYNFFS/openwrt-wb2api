@@ -124,6 +124,7 @@
     "busy_retry": true,
     "busy_wait_seconds": 60,
     "narration_enabled": true,
+    "hosted_web_search_enabled": true,
     "watermark_strip_enabled": false,
     "three_d_enabled": false,
     "three_d_temp_tokens": {},
