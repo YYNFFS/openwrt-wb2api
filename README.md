@@ -9,10 +9,10 @@
 二进制 `CGO_ENABLED=0` 静态编译，不依赖 libc 版本，也不需要 python / bash / redis。
 
 <!-- upstream-version:start -->
-> 本版对应上游提交 [`8b4682e`](https://github.com/misakano7545/workbuddy2api-panel/commit/8b4682eda16cf15b872fc7449a219205b46a2283)（2026-12-18）：
-> feat(alert): 额度池使用率告警 rule=pool_pct_high（issue #400）
+> 本版对应上游提交 [`1e795f8`](https://github.com/misakano7545/workbuddy2api-panel/commit/1e795f80e27dee1fd4cba323b810a1d7e6d39a36)（2026-12-18）：
+> merge PR #315: fix(server): 加 features.toolonly_enabled 开关；声明 SendToUser 的 Agent 豁免合成续写
 >
-> 包版本 `1.15.0+git20261218.8b4682e`；只构建 **Cudy TR3000 v1 (ubootmod) + ImmortalWrt 25.12-SNAPSHOT r38514**。
+> 包版本 `1.15.0+git20261218.1e795f8`；只构建 **Cudy TR3000 v1 (ubootmod) + ImmortalWrt 25.12-SNAPSHOT r38514**。
 <!-- upstream-version:end -->
 
 > 目标设备：**Cudy TR3000 v1 (ubootmod)**，**ImmortalWrt 25.12-SNAPSHOT r38514 / kernel 6.12.112**

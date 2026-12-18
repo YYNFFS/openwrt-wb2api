@@ -1,1 +1,1 @@
-feat(alert): 额度池使用率告警 rule=pool_pct_high（issue #400）
+merge PR #315: fix(server): 加 features.toolonly_enabled 开关；声明 SendToUser 的 Agent 豁免合成续写
