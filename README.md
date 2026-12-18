@@ -9,10 +9,10 @@
 二进制 `CGO_ENABLED=0` 静态编译，不依赖 libc 版本，也不需要 python / bash / redis。
 
 <!-- upstream-version:start -->
-> 本版对应上游提交 [`1e795f8`](https://github.com/misakano7545/workbuddy2api-panel/commit/1e795f80e27dee1fd4cba323b810a1d7e6d39a36)（2026-12-18）：
-> merge PR #315: fix(server): 加 features.toolonly_enabled 开关；声明 SendToUser 的 Agent 豁免合成续写
+> 本版对应上游提交 [`9577125`](https://github.com/misakano7545/workbuddy2api-panel/commit/9577125cc5a8f030560e5be7aa7125742f66ed9f)（2026-12-18）：
+> fix(panel): 补回单位切换按钮与在途上限用例的 mkRealm 桩（PR #335 摘录适配）
 >
-> 包版本 `1.15.0+git20261218.1e795f8`；只构建 **Cudy TR3000 v1 (ubootmod) + ImmortalWrt 25.12-SNAPSHOT r38514**。
+> 包版本 `1.15.0+git20261218.9577125`；只构建 **Cudy TR3000 v1 (ubootmod) + ImmortalWrt 25.12-SNAPSHOT r38514**。
 <!-- upstream-version:end -->
 
 > 目标设备：**Cudy TR3000 v1 (ubootmod)**，**ImmortalWrt 25.12-SNAPSHOT r38514 / kernel 6.12.112**

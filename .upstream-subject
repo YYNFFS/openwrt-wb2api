@@ -1,1 +1,1 @@
-merge PR #315: fix(server): 加 features.toolonly_enabled 开关；声明 SendToUser 的 Agent 豁免合成续写
+fix(panel): 补回单位切换按钮与在途上限用例的 mkRealm 桩（PR #335 摘录适配）
