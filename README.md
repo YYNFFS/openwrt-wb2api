@@ -9,10 +9,10 @@
 二进制 `CGO_ENABLED=0` 静态编译，不依赖 libc 版本，也不需要 python / bash / redis。
 
 <!-- upstream-version:start -->
-> 本版对应上游提交 [`13f2f63`](https://github.com/misakano7545/workbuddy2api-panel/commit/13f2f63d0088028a3e4f46c7af7e2184c8273e8e)（2026-12-17）：
-> feat(features): 托管 web_search 加开关 hosted_web_search_enabled（issue #396）
+> 本版对应上游提交 [`8b4682e`](https://github.com/misakano7545/workbuddy2api-panel/commit/8b4682eda16cf15b872fc7449a219205b46a2283)（2026-12-18）：
+> feat(alert): 额度池使用率告警 rule=pool_pct_high（issue #400）
 >
-> 包版本 `1.15.0+git20261217.13f2f63`；只构建 **Cudy TR3000 v1 (ubootmod) + ImmortalWrt 25.12-SNAPSHOT r38514**。
+> 包版本 `1.15.0+git20261218.8b4682e`；只构建 **Cudy TR3000 v1 (ubootmod) + ImmortalWrt 25.12-SNAPSHOT r38514**。
 <!-- upstream-version:end -->
 
 > 目标设备：**Cudy TR3000 v1 (ubootmod)**，**ImmortalWrt 25.12-SNAPSHOT r38514 / kernel 6.12.112**

@@ -207,7 +207,9 @@
     "enabled": false,
     "webhook_url": "",
     "min_healthy_cn": 1,
-    "min_healthy_global": 0
+    "min_healthy_global": 0,
+    "pool_pct_threshold": 0,
+    "pool_pct_models": ""
   },
   "watchdog": {
     "enabled": false,

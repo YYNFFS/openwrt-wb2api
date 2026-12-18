@@ -1,1 +1,1 @@
-feat(features): 托管 web_search 加开关 hosted_web_search_enabled（issue #396）
+feat(alert): 额度池使用率告警 rule=pool_pct_high（issue #400）
