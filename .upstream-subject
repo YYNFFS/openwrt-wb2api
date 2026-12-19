@@ -1,1 +1,1 @@
-feat(server): 新增 Codex 原生模型目录 GET /codex/models（issue #406）
+fix(gateway): 11153 补空 assistant 重试；模型目录拉取失败沿用旧快照
