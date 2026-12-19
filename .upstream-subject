@@ -1,1 +1,1 @@
-fix(gateway): 11153 补空 assistant 重试；模型目录拉取失败沿用旧快照
+test(panel): 模型规则到期同步补账号表渲染断言
