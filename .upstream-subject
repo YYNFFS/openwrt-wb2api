@@ -1,1 +1,1 @@
-fix(panel): 补回单位切换按钮与在途上限用例的 mkRealm 桩（PR #335 摘录适配）
+feat(server): 新增 Codex 原生模型目录 GET /codex/models（issue #406）
