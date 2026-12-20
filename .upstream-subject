@@ -1,1 +1,1 @@
-test(panel): 模型规则到期同步补账号表渲染断言
+feat(panel): 模型规则页加账号状态列并剔除 disabled 号（issue #409）

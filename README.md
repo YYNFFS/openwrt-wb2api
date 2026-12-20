@@ -9,10 +9,10 @@
 二进制 `CGO_ENABLED=0` 静态编译，不依赖 libc 版本，也不需要 python / bash / redis。
 
 <!-- upstream-version:start -->
-> 本版对应上游提交 [`117210a`](https://github.com/misakano7545/workbuddy2api-panel/commit/117210afc8a73e28b1dc11ada9a757357dcdd5b7)（2026-12-19）：
-> test(panel): 模型规则到期同步补账号表渲染断言
+> 本版对应上游提交 [`409d86f`](https://github.com/misakano7545/workbuddy2api-panel/commit/409d86f89a7e5399d44593e3273da36e6b45273c)（2026-12-20）：
+> feat(panel): 模型规则页加账号状态列并剔除 disabled 号（issue #409）
 >
-> 包版本 `1.15.0+git20261219.117210a`；只构建 **Cudy TR3000 v1 (ubootmod) + ImmortalWrt 25.12-SNAPSHOT r38514**。
+> 包版本 `1.15.0+git20261220.409d86f`；只构建 **Cudy TR3000 v1 (ubootmod) + ImmortalWrt 25.12-SNAPSHOT r38514**。
 <!-- upstream-version:end -->
 
 > 目标设备：**Cudy TR3000 v1 (ubootmod)**，**ImmortalWrt 25.12-SNAPSHOT r38514 / kernel 6.12.112**
