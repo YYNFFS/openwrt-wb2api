@@ -1,1 +1,1 @@
-feat(panel): 模型规则页加账号状态列并剔除 disabled 号（issue #409）
+feat(panel): 配置页补语音合成/识别开关（issue #414）

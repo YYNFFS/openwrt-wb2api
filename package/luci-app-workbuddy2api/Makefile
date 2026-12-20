@@ -4,7 +4,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-workbuddy2api
-PKG_VERSION:=1.15.0_git20261220~409d86f
+PKG_VERSION:=1.15.0_git20261220~bb10e89
 PKG_RELEASE:=1
 
 PKG_LICENSE:=MIT
