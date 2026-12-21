@@ -1779,7 +1779,7 @@ async function loadModels(force) {
     const [d, pr, st, rm] = await Promise.all([
       api('models' + (force ? '?refresh=1' : '')),
       api('model_probes').catch(() => ({})),
-      api('status').catch(() => ({})),
+      api('overview').catch(() => ({})),
       api('request_metrics').catch(() => ({})),
     ]);
     mdAll = d.models || [];
@@ -2649,6 +2649,7 @@ const CFG_MAP = {
   credit_floor: ['pool', 'credit_floor'], credit_floor_max_rate: ['pool', 'credit_floor_max_rate'],
   prefer_expiring: ['pool', 'prefer_expiring'], expiring_soon: ['pool', 'expiring_soon'],
   expiring_today_first: ['pool', 'expiring_today_first'],
+  expiring_first_days: ['pool', 'expiring_first_days'],
   soft_rate: ['cooldown', 'soft_rate'], soft_rate_max: ['cooldown', 'soft_rate_max'],
   breaker_cooldown: ['pool', 'breaker_cooldown'], breaker_cooldown_max: ['pool', 'breaker_cooldown_max'],
   idle_weight_per_hour: ['pool', 'idle_weight_per_hour'], idle_weight_max: ['pool', 'idle_weight_max'],
@@ -2792,6 +2793,8 @@ function collectConfig() {
     let v;
     if (el.type === 'checkbox') v = el.checked;
     else if (el.type === 'number') { v = el.value.trim() === '' ? undefined : Number(el.value); }
+    // 硬路由窗口天数是 <select>，但后端字段是整数：显式转 Number（与 number 输入同口径）。
+    else if (name === 'expiring_first_days') { v = el.value.trim() === '' ? undefined : Number(el.value); }
     else {
       const raw = el.value.trim();
       // 逗号/空白分隔的列表字段：空 = 显式清空黑名单（空数组照发，否则删不掉条目）。
@@ -8379,7 +8382,7 @@ function limitRowHtml(row) {
     : (r.has_rate && r.rate !== '' && r.rate != null ? '×' + esc(String(r.rate)) : '<span class="ml-dim">未知</span>');
   const srcCell = (r.source === 'manual'
     ? '<span class="tag warn">手动</span>'
-    : '<span class="tag mute">跟随上游</span>') +
+    : '<span class="tag mute" title="跟随上游只观测：额度到线也不拦截、不改道；只有上游 6004 且配了备用模型才会降级">跟随上游·不拦截</span>') +
     (observe ? ' <span class="tag mute">仅观察</span>' : '');
   const q = r.quota || {};
   const pool = r.pool || {};
