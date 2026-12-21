@@ -9,10 +9,10 @@
 二进制 `CGO_ENABLED=0` 静态编译，不依赖 libc 版本，也不需要 python / bash / redis。
 
 <!-- upstream-version:start -->
-> 本版对应上游提交 [`bb10e89`](https://github.com/misakano7545/workbuddy2api-panel/commit/bb10e891ca629d06170f2d828bfb87e91cbc037e)（2026-12-20）：
-> feat(panel): 配置页补语音合成/识别开关（issue #414）
+> 本版对应上游提交 [`2141c86`](https://github.com/misakano7545/workbuddy2api-panel/commit/2141c8680a7a3484b88c257cb581bd216ebed41f)（2026-12-21）：
+> merge PR #416: 积分到期分布改为账号 × 剩余天数矩阵
 >
-> 包版本 `1.15.0+git20261220.bb10e89`；只构建 **Cudy TR3000 v1 (ubootmod) + ImmortalWrt 25.12-SNAPSHOT r38514**。
+> 包版本 `1.15.0+git20261221.2141c86`；只构建 **Cudy TR3000 v1 (ubootmod) + ImmortalWrt 25.12-SNAPSHOT r38514**。
 <!-- upstream-version:end -->
 
 > 目标设备：**Cudy TR3000 v1 (ubootmod)**，**ImmortalWrt 25.12-SNAPSHOT r38514 / kernel 6.12.112**
