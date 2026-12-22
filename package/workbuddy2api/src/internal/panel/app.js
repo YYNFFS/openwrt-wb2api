@@ -149,7 +149,7 @@ async function api(path, opts = {}) {
   const k = localStorage.getItem(LS_KEY);
   if (k) h['Authorization'] = 'Bearer ' + k;
   if (opts.body) h['Content-Type'] = 'application/json';
-  const r = await fetch('/panel/api/' + path, Object.assign({}, opts, { headers: h }));
+  const r = await fetch('api/' + path, Object.assign({}, opts, { headers: h }));
   // status 挂到错误上：调用方靠它区分「可重试的抖动」与「重试无意义的终态」
   // （登录轮询据此决定继续等 OAuth 还是提示重新发起）。
   if (r.status === 401) { openKey(); const e = new Error('密钥无效或未填写'); e.status = 401; throw e; }
@@ -1493,7 +1493,7 @@ $('btnAccExport').onclick = async () => {
     const h = {};
     const k = localStorage.getItem(LS_KEY);
     if (k) h['Authorization'] = 'Bearer ' + k;
-    const r = await fetch('/panel/api/accounts/export', { headers: h });
+    const r = await fetch('api/accounts/export', { headers: h });
     if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.error || ('HTTP ' + r.status)); }
     const url = URL.createObjectURL(await r.blob());
     const a = document.createElement('a');
@@ -2013,7 +2013,12 @@ function mdRowHtml(m, pr) {
     '<div style="margin-top:4px">' + (mdTestResults[m.id] || '') +
     '<button class="xs ghost" type="button" data-test-id="' + esc(m.id) +
     '" title="用指定账号发一条最小对话：只看这一次能不能通，不动选号/冷却/权重">测</button></div></td>';
-  return '<tr' + (m.hidden ? ' class="md-off"' : '') + '><td class="mark" aria-hidden="true"><i></i></td><td class="who"' + tip + '><div class="nm"><span class="mid">' + esc(m.id) + '</span>' + mdAvailabilityTag(m) + '</div><div class="id">' + esc(m.name || '') + '</div>' + capHtml + '</td>' +
+  const copyBtn = '<button class="mid-copy" type="button" data-copy-id="' + esc(m.id) +
+    '" title="复制模型 ID" aria-label="复制模型 ID ' + esc(m.id) + '">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' +
+    '<rect x="9" y="9" width="12" height="12" rx="2"/>' +
+    '<path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>';
+  return '<tr' + (m.hidden ? ' class="md-off"' : '') + '><td class="mark" aria-hidden="true"><i></i></td><td class="who"' + tip + '><div class="nm"><span class="mid">' + esc(m.id) + '</span>' + copyBtn + mdAvailabilityTag(m) + '</div><div class="id">' + esc(m.name || '') + '</div>' + capHtml + '</td>' +
     '<td class="num">' + rateCell(m) + '</td>' + gw +
     '<td>' + (m.default_effort && !m.image_generation ? '<span class="tag ok">' + esc(m.default_effort) + '</span>' : '<span style="color:var(--ink-3)">—</span>') + '</td>' +
     '<td class="efs" style="white-space:normal">' + effs + '</td>' +
@@ -2082,9 +2087,18 @@ async function saveGatewayEffort(sel) {
   } finally { sel.disabled = false; }
 }
 
+// 行内「复制模型 ID」：图标按钮委托到表体，走 copyText（远程 http 面板降级 execCommand）；
+// 命中即 return，不落入下面的「测」分支。
 // 行内「测」（issue #334）：点一下出「账号下拉 + 发」，选中的账号发一条最小对话。
 // 服务端是旁路观测——不动选号、冷却、权重，所以这次失败不会影响真实流量。
 $('mdBody').addEventListener('click', async ev => {
+  const cp = ev.target.closest('button[data-copy-id]');
+  if (cp) {
+    const id = cp.dataset.copyId;
+    try { await copyText(id); toast('已复制模型 ID：' + id, 'ok'); }
+    catch (e) { toast('复制失败，请手动选择模型 ID：' + id, 'err'); }
+    return;
+  }
   const btn = ev.target.closest('button[data-test-id]');
   if (!btn) return;
   const id = btn.dataset.testId;
@@ -2574,7 +2588,7 @@ function fmtBytes(bytes) {
  * 所以先 HEAD 一次拿状态码，非 2xx 就读回错误文案弹出来。 */
 $('btnLogExport').onclick = async () => {
   const days = $('logExportDays').value || '3';
-  const url = '/panel/api/logs/export?days=' + encodeURIComponent(days);
+  const url = 'api/logs/export?days=' + encodeURIComponent(days);
   try {
     const resp = await fetch(url, {method: 'HEAD'});
     if (!resp.ok) {
@@ -3167,7 +3181,7 @@ function postImport(dryRun) {
   const h = {};
   const k = localStorage.getItem(LS_KEY);
   if (k) h['Authorization'] = 'Bearer ' + k;
-  return fetch('/panel/api/import/cockpit', { method: 'POST', body: fd, headers: h })
+  return fetch('api/import/cockpit', { method: 'POST', body: fd, headers: h })
     .then(async r => {
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));

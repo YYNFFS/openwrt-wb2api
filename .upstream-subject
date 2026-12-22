@@ -1,1 +1,1 @@
-feat(panel): 吐字速率折线空档改淡虚线连接并标注段数
+feat(panel): 面板访问路径可配置（panel.path），根路径不再跳转
