@@ -9,10 +9,10 @@
 二进制 `CGO_ENABLED=0` 静态编译，不依赖 libc 版本，也不需要 python / bash / redis。
 
 <!-- upstream-version:start -->
-> 本版对应上游提交 [`c6506b7`](https://github.com/misakano7545/workbuddy2api-panel/commit/c6506b704381bdedff19c1b5b45711af8781c48c)（2026-12-21）：
-> fix(panel): 补上面板跨站写闸、API no-store 与三处静默不生效的生产实现
+> 本版对应上游提交 [`942bfe1`](https://github.com/misakano7545/workbuddy2api-panel/commit/942bfe10eaf5024b71cf572019de3024d775d038)（2026-12-22）：
+> feat(panel): 吐字速率折线空档改淡虚线连接并标注段数
 >
-> 包版本 `1.15.0+git20261221.c6506b7`；只构建 **Cudy TR3000 v1 (ubootmod) + ImmortalWrt 25.12-SNAPSHOT r38514**。
+> 包版本 `1.15.0+git20261222.942bfe1`；只构建 **Cudy TR3000 v1 (ubootmod) + ImmortalWrt 25.12-SNAPSHOT r38514**。
 <!-- upstream-version:end -->
 
 > 目标设备：**Cudy TR3000 v1 (ubootmod)**，**ImmortalWrt 25.12-SNAPSHOT r38514 / kernel 6.12.112**

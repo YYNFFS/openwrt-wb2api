@@ -2,11 +2,14 @@
   "listen": "0.0.0.0:7863",
   "api_key": "test_key",
   "state_file": "/etc/workbuddy2api/data/state.json",
+  "auth_dir": "/etc/workbuddy2api/auths",
   "dns_servers": [],
   "server": {
     "read_timeout": "300s",
     "shutdown_timeout": "30s",
-    "max_payload_bytes": 67108864
+    "max_payload_bytes": 67108864,
+    "head_keepalive": "1500ms",
+    "pseudo_stream": false
   },
   "panel": {
     "package_detail_limit": 5,
@@ -71,6 +74,8 @@
     "include_disabled_in_tasks": false,
     "balance_refresh_jitter_permill": 0,
     "task_sweep_jitter_permill": 0,
+    "task_sweep_enabled": true,
+    "task_sweep_minutes": 15,
     "makeup_cards_per_round": 0,
     "window_probe_enabled": true
   },
@@ -80,7 +85,9 @@
     "billing_base": ""
   },
   "cn": {
-    "chat_base": ""
+    "chat_base": "",
+    "billing_base": "",
+    "billing_fallback": []
   },
   "upstream": {
     "timeout_seconds": 120,
@@ -134,6 +141,8 @@
   "models": {
     "hidden": [],
     "allowed": [],
+    "aliases": [],
+    "routes": [],
     "bare_realm": "",
     "merge_aliases_in_usage": false
   },
@@ -177,8 +186,16 @@
     "cost_explore_interval": "30m",
     "balance_window": "1h",
     "credit_floor": 100,
+    "credit_floor_max_rate": 0,
+    "daily_credit_limit": 0,
+    "min_dispatch_interval": "0",
+    "min_dispatch_jitter": "0",
+    "dispatch_max_wait": "2s",
     "model_quota_skip_percent": 0,
     "reserve_credits": 10,
+    "reserve_credits_soft": 0,
+    "reserve_credits_by_realm": {},
+    "reserve_credits_by_uid": {},
     "model_fallback": {},
     "quota_scan_enabled": false,
     "quota_scan_interval_minutes": 360,
@@ -212,11 +229,19 @@
     "min_healthy_cn": 1,
     "min_healthy_global": 0,
     "pool_pct_threshold": 0,
-    "pool_pct_models": ""
+    "pool_pct_models": "",
+    "breaker_threshold": 0,
+    "clear_ticks": 2,
+    "for_ticks": 2,
+    "interval_seconds": 30,
+    "recover_healthy": 1,
+    "secret": "",
+    "send_resolve": false,
+    "startup_grace_seconds": 30,
+    "timeout_seconds": 5
   },
   "watchdog": {
     "enabled": false,
     "interval_seconds": 3600
-  },
-  "auth_dir": "/etc/workbuddy2api/auths"
+  }
 }
