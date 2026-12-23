@@ -9,10 +9,10 @@
 二进制 `CGO_ENABLED=0` 静态编译，不依赖 libc 版本，也不需要 python / bash / redis。
 
 <!-- upstream-version:start -->
-> 本版对应上游提交 [`22afd9d`](https://github.com/misakano7545/workbuddy2api-panel/commit/22afd9d86e5d6581afbab3acd028c14d1e09f440)（2026-12-22）：
-> feat(panel): 面板访问路径可配置（panel.path），根路径不再跳转
+> 本版对应上游提交 [`7fbb3a6`](https://github.com/misakano7545/workbuddy2api-panel/commit/7fbb3a6d7c5f2614a349a416e1248b4a4299a262)（2026-12-23）：
+> style: gofmt 对齐 #430 合并后新增字段
 >
-> 包版本 `1.15.0+git20261222.22afd9d`；只构建 **Cudy TR3000 v1 (ubootmod) + ImmortalWrt 25.12-SNAPSHOT r38514**。
+> 包版本 `1.15.0+git20261223.7fbb3a6`；只构建 **Cudy TR3000 v1 (ubootmod) + ImmortalWrt 25.12-SNAPSHOT r38514**。
 <!-- upstream-version:end -->
 
 > 目标设备：**Cudy TR3000 v1 (ubootmod)**，**ImmortalWrt 25.12-SNAPSHOT r38514 / kernel 6.12.112**
