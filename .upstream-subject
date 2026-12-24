@@ -1,1 +1,1 @@
-docs: 注明两次余额刷新之间到期桶分布为本地近似
+fix(upstream): messages[].content null/缺失/[] 归一为空串；模型目录探测首号失败顺延下一号
