@@ -9,10 +9,10 @@
 二进制 `CGO_ENABLED=0` 静态编译，不依赖 libc 版本，也不需要 python / bash / redis。
 
 <!-- upstream-version:start -->
-> 本版对应上游提交 [`11b661c`](https://github.com/misakano7545/workbuddy2api-panel/commit/11b661c88a08f4bed488a4c89eea7d07f66ecb8b)（2026-12-25）：
-> feat(proxypool): 代理池支持 Cloudflare WARP 节点（warp://，进程内 wireguard-go 隧道）
+> 本版对应上游提交 [`a3bf457`](https://github.com/misakano7545/workbuddy2api-panel/commit/a3bf4571a6a1caa37a8c0e683161fb93afffcd03)（2026-12-25）：
+> fix(upstream): 出站 chat body 补齐客户端形态字段 cache_retention / reasoning_summary / extra_vars（依据 5.13.x 双版本真机抓包与 cli 包静态实现）
 >
-> 包版本 `1.15.0+git20261225.11b661c`；只构建 **Cudy TR3000 v1 (ubootmod) + ImmortalWrt 25.12-SNAPSHOT r38514**。
+> 包版本 `1.15.0+git20261225.a3bf457`；只构建 **Cudy TR3000 v1 (ubootmod) + ImmortalWrt 25.12-SNAPSHOT r38514**。
 <!-- upstream-version:end -->
 
 > 目标设备：**Cudy TR3000 v1 (ubootmod)**，**ImmortalWrt 25.12-SNAPSHOT r38514 / kernel 6.12.112**
