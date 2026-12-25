@@ -1,1 +1,1 @@
-fix(upstream): messages[].content null/缺失/[] 归一为空串；模型目录探测首号失败顺延下一号
+feat(proxypool): 代理池支持 Cloudflare WARP 节点（warp://，进程内 wireguard-go 隧道）
