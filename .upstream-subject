@@ -1,1 +1,1 @@
-fix(server): 合并同一账号并发的网关 401，窗口内只求证一次、只计一次
+fix(upstream,panel): 设备令牌文件优先且 1 分钟缓存；登录 auth/token 带 X-Device-Token 并入盘
