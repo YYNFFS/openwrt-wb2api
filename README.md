@@ -9,10 +9,10 @@
 二进制 `CGO_ENABLED=0` 静态编译，不依赖 libc 版本，也不需要 python / bash / redis。
 
 <!-- upstream-version:start -->
-> 本版对应上游提交 [`bcf702a`](https://github.com/misakano7545/workbuddy2api-panel/commit/bcf702aebcd2e8e5155b5f0ebf75d7d4a3398aff)（2026-12-26）：
-> fix(server): 流尾校验工具调用参数完整性，半截 JSON 记 interrupted 并单列归类
+> 本版对应上游提交 [`2ab3239`](https://github.com/misakano7545/workbuddy2api-panel/commit/2ab3239bfb1403778324ffd6b2a3d04337cb5898)（2026-12-26）：
+> fix(server): 合并同一账号并发的网关 401，窗口内只求证一次、只计一次
 >
-> 包版本 `1.15.0+git20261226.bcf702a`；只构建 **Cudy TR3000 v1 (ubootmod) + ImmortalWrt 25.12-SNAPSHOT r38514**。
+> 包版本 `1.15.0+git20261226.2ab3239`；只构建 **Cudy TR3000 v1 (ubootmod) + ImmortalWrt 25.12-SNAPSHOT r38514**。
 <!-- upstream-version:end -->
 
 > 目标设备：**Cudy TR3000 v1 (ubootmod)**，**ImmortalWrt 25.12-SNAPSHOT r38514 / kernel 6.12.112**

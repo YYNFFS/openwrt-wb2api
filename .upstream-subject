@@ -1,1 +1,1 @@
-fix(server): 流尾校验工具调用参数完整性，半截 JSON 记 interrupted 并单列归类
+fix(server): 合并同一账号并发的网关 401，窗口内只求证一次、只计一次
