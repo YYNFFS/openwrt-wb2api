@@ -1,1 +1,1 @@
-fix(upstream): 出站 chat body 补齐客户端形态字段 cache_retention / reasoning_summary / extra_vars（依据 5.13.x 双版本真机抓包与 cli 包静态实现）
+fix(server): 流尾校验工具调用参数完整性，半截 JSON 记 interrupted 并单列归类
