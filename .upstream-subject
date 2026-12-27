@@ -1,1 +1,1 @@
-feat(upstream,panel): X-Device-Token 社区方案全量：内存推送 API、按号目录、intl 开关、配置热生效与供给脚本
+feat(upstream): 内置可选设备令牌供给器（本机官方 turing-sdk，默认关）与 SDK native-only 回落

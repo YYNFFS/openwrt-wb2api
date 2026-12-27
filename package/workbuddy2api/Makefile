@@ -16,7 +16,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=workbuddy2api
-PKG_VERSION:=1.15.0_git20261227~f3da05d
+PKG_VERSION:=1.15.0_git20261227~4ea2c16
 PKG_RELEASE:=1
 
 PKG_LICENSE:=MIT

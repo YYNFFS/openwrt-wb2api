@@ -9,10 +9,10 @@
 二进制 `CGO_ENABLED=0` 静态编译，不依赖 libc 版本，也不需要 python / bash / redis。
 
 <!-- upstream-version:start -->
-> 本版对应上游提交 [`f3da05d`](https://github.com/misakano7545/workbuddy2api-panel/commit/f3da05d581d7e5d5dbd0edce7a350038aa986bf1)（2026-12-27）：
-> feat(upstream,panel): X-Device-Token 社区方案全量：内存推送 API、按号目录、intl 开关、配置热生效与供给脚本
+> 本版对应上游提交 [`4ea2c16`](https://github.com/misakano7545/workbuddy2api-panel/commit/4ea2c1644a0938dd994af9d3f6b6001c4f4c001e)（2026-12-27）：
+> feat(upstream): 内置可选设备令牌供给器（本机官方 turing-sdk，默认关）与 SDK native-only 回落
 >
-> 包版本 `1.15.0+git20261227.f3da05d`；只构建 **Cudy TR3000 v1 (ubootmod) + ImmortalWrt 25.12-SNAPSHOT r38514**。
+> 包版本 `1.15.0+git20261227.4ea2c16`；只构建 **Cudy TR3000 v1 (ubootmod) + ImmortalWrt 25.12-SNAPSHOT r38514**。
 <!-- upstream-version:end -->
 
 > 目标设备：**Cudy TR3000 v1 (ubootmod)**，**ImmortalWrt 25.12-SNAPSHOT r38514 / kernel 6.12.112**
