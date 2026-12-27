@@ -1,1 +1,1 @@
-fix(upstream,panel): 设备令牌文件优先且 1 分钟缓存；登录 auth/token 带 X-Device-Token 并入盘
+feat(upstream,panel): X-Device-Token 社区方案全量：内存推送 API、按号目录、intl 开关、配置热生效与供给脚本

@@ -9,10 +9,10 @@
 二进制 `CGO_ENABLED=0` 静态编译，不依赖 libc 版本，也不需要 python / bash / redis。
 
 <!-- upstream-version:start -->
-> 本版对应上游提交 [`364e667`](https://github.com/misakano7545/workbuddy2api-panel/commit/364e6672a7dbbd887831d32012730be85922cedb)（2026-12-26）：
-> fix(upstream,panel): 设备令牌文件优先且 1 分钟缓存；登录 auth/token 带 X-Device-Token 并入盘
+> 本版对应上游提交 [`f3da05d`](https://github.com/misakano7545/workbuddy2api-panel/commit/f3da05d581d7e5d5dbd0edce7a350038aa986bf1)（2026-12-27）：
+> feat(upstream,panel): X-Device-Token 社区方案全量：内存推送 API、按号目录、intl 开关、配置热生效与供给脚本
 >
-> 包版本 `1.15.0+git20261226.364e667`；只构建 **Cudy TR3000 v1 (ubootmod) + ImmortalWrt 25.12-SNAPSHOT r38514**。
+> 包版本 `1.15.0+git20261227.f3da05d`；只构建 **Cudy TR3000 v1 (ubootmod) + ImmortalWrt 25.12-SNAPSHOT r38514**。
 <!-- upstream-version:end -->
 
 > 目标设备：**Cudy TR3000 v1 (ubootmod)**，**ImmortalWrt 25.12-SNAPSHOT r38514 / kernel 6.12.112**
