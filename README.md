@@ -9,10 +9,10 @@
 二进制 `CGO_ENABLED=0` 静态编译，不依赖 libc 版本，也不需要 python / bash / redis。
 
 <!-- upstream-version:start -->
-> 本版对应上游提交 [`bca97c3`](https://github.com/misakano7545/workbuddy2api-panel/commit/bca97c33b9363ebfb14c11620078f3b87ceb6195)（2026-12-29）：
-> fix(server): 非回环监听+空/样例占位 api_key 拒绝启动/保存（#458）；compose 透传 WB2A_API_KEY、导出加确认
+> 本版对应上游提交 [`909a2fa`](https://github.com/misakano7545/workbuddy2api-panel/commit/909a2fab750affb3e5a4a9d6fe0f975316dd65b4)（2026-12-29）：
+> docs(device-token): macOS Inspector 取令牌后重启官方客户端关掉 9229 调试端口（#455 追加说明）
 >
-> 包版本 `1.15.0+git20261229.bca97c3`；只构建 **Cudy TR3000 v1 (ubootmod) + ImmortalWrt 25.12-SNAPSHOT r38514**。
+> 包版本 `1.15.0+git20261229.909a2fa`；只构建 **Cudy TR3000 v1 (ubootmod) + ImmortalWrt 25.12-SNAPSHOT r38514**。
 <!-- upstream-version:end -->
 
 > 目标设备：**Cudy TR3000 v1 (ubootmod)**，**ImmortalWrt 25.12-SNAPSHOT r38514 / kernel 6.12.112**
