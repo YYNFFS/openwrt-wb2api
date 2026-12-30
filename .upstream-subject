@@ -1,1 +1,1 @@
-fix(panel): client_platform=linux 时登录链路改用 Linux 包版本段（#462）
+Revert "Merge pull request #466 from linghungegeg/feat/apikeys"
